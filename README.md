@@ -1,4 +1,4 @@
-# finb.ai - Financial Intelligence Platform
+# finbboard.ai - Financial Intelligence Platform
 
 ## Developer Documentation
 
