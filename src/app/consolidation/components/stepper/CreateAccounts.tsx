@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useRef, useImperativeHandle, forwardRef, useMemo } from 'react';
+import React, { useEffect, useState, useRef, useImperativeHandle, forwardRef, useMemo, useCallback } from 'react';
 import { Plus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import {
 } from '../../types/consolidationUiMapping';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useMappingForAccountByType, useSaveMappings } from '@/hooks/query-hooks/useConsolidationApi';
+import { useAutoSave } from '@/hooks/useAutoSave';
 
 // Import SortableTree components from the test page
 import {
@@ -69,6 +70,7 @@ export interface CreateAccountsRef {
   handleSave: () => Promise<boolean>;
   isLoading: boolean;
   saveLoading: boolean;
+  isAutoSaving: boolean;
 }
 
 // Utility functions for SortableTree
@@ -1290,6 +1292,23 @@ export const CreateAccounts = forwardRef<CreateAccountsRef, CreateAccountsProps>
     const [mappingData, setMappingData] = useState<Mapping>({});
     const [localMapping, setLocalMapping] = useState<Mapping>({});
     const [autoEditId, setAutoEditId] = useState<UniqueIdentifier | null>(null);
+    const [hasUserChanges, setHasUserChanges] = useState(false);
+    const [initialPayload, setInitialPayload] = useState<any>(null);
+    const hasStoredInitialPayload = useRef(false);
+
+    // Auto-save hook
+    const autoSave = useAutoSave({
+      debounceMs: 2000,
+      onSave: async (payload) => {
+        return saveMapping.mutateAsync(payload);
+      },
+      onError: (error) => {
+        console.error('Auto-save failed:', error);
+      },
+      onSuccess: () => {
+        console.log('Auto-save successful');
+      },
+    });
 
     const { data, isLoading, isError } = useMappingForAccountByType(selectedCompanyId, selectedTab);
 
@@ -1298,8 +1317,29 @@ export const CreateAccounts = forwardRef<CreateAccountsRef, CreateAccountsProps>
         setMappingData(data.data.mapping);
         // Set local mapping with the data from API
         setLocalMapping(data.data.mapping);
+        // Reset user changes flag when new data loads
+        setHasUserChanges(false);
+
+        // Store the initial payload for comparison (only once)
+        if (!hasStoredInitialPayload.current) {
+          const initialPayloadData = {
+            realm_id: selectedCompanyId,
+            report_type: selectedTab,
+            mapping: data.data.mapping,
+          };
+          setInitialPayload(initialPayloadData);
+          hasStoredInitialPayload.current = true;
+        }
       }
-    }, [data]);
+    }, [data, selectedCompanyId, selectedTab]);
+
+    // Prevent auto-save during initial loading
+    useEffect(() => {
+      if (isLoading) {
+        // Clear any pending auto-save during loading
+        autoSave.triggerAutoSave(null);
+      }
+    }, [isLoading]);
 
     // Reset local mapping when report type changes
     useEffect(() => {
@@ -1307,10 +1347,57 @@ export const CreateAccounts = forwardRef<CreateAccountsRef, CreateAccountsProps>
       setAutoEditId(null);
     }, [selectedTab]);
 
+    // Trigger auto-save when local mapping changes (only if payload differs from initial)
+    useEffect(() => {
+      // Only trigger auto-save if data is loaded and payload differs from initial
+      if (localMapping && Object.keys(localMapping).length > 0 && !isLoading && data?.data?.mapping && initialPayload) {
+        const currentPayload = {
+          realm_id: selectedCompanyId,
+          report_type: selectedTab,
+          mapping: localMapping,
+        };
+
+        // Compare current payload with initial payload
+        const hasPayloadChanged = JSON.stringify(currentPayload) !== JSON.stringify(initialPayload);
+
+        if (hasPayloadChanged) {
+          autoSave.triggerAutoSave(currentPayload);
+        }
+      }
+    }, [localMapping, selectedCompanyId, selectedTab, isLoading, data, initialPayload]);
+
     // Handle report type change
-    const handleReportTypeChange = (newReportType: string) => {
-      setSelectedTab(newReportType);
-    };
+    const handleReportTypeChange = useCallback(
+      (newReportType: string) => {
+        setSelectedTab(newReportType);
+        // Reset initial payload tracking for new report type
+        setInitialPayload(null);
+        hasStoredInitialPayload.current = false;
+
+        // Trigger manual save when report type changes (only if payload differs from initial)
+        if (
+          localMapping &&
+          Object.keys(localMapping).length > 0 &&
+          !isLoading &&
+          data?.data?.mapping &&
+          initialPayload
+        ) {
+          const currentPayload = {
+            realm_id: selectedCompanyId,
+            report_type: newReportType,
+            mapping: localMapping,
+          };
+
+          // Compare current payload with initial payload
+          const hasPayloadChanged = JSON.stringify(currentPayload) !== JSON.stringify(initialPayload);
+
+          if (hasPayloadChanged) {
+            autoSave.manualSave(currentPayload);
+          }
+        }
+      },
+      [localMapping, selectedCompanyId, isLoading, data, initialPayload]
+    );
 
     // Convert mapping data to tree items for each column
     const getTreeItemsForColumn = (colKey: string): TreeItems => {
@@ -1339,6 +1426,26 @@ export const CreateAccounts = forwardRef<CreateAccountsRef, CreateAccountsProps>
       if (autoEditId) {
         setAutoEditId(null);
       }
+
+      // Mark that user has made changes
+      setHasUserChanges(true);
+
+      // Trigger auto-save with updated mapping
+      const updatedMapping = {
+        ...localMapping,
+        [colKey]: newAccounts,
+      };
+
+      // Only trigger auto-save if data is loaded and we have actual mapping data
+      if (!isLoading && data?.data?.mapping) {
+        const payload = {
+          realm_id: selectedCompanyId,
+          report_type: selectedTab,
+          mapping: updatedMapping,
+        };
+
+        autoSave.triggerAutoSave(payload);
+      }
     };
 
     // Add new root account
@@ -1356,6 +1463,9 @@ export const CreateAccounts = forwardRef<CreateAccountsRef, CreateAccountsProps>
         ...prev,
         [colKey]: prev[colKey] ? [...prev[colKey], newAccount] : [newAccount],
       }));
+
+      // Mark that user has made changes
+      setHasUserChanges(true);
 
       // Set the auto-edit ID for the new item
       const treeItemId = `${colKey}-${newAccountId}`;
@@ -1398,6 +1508,9 @@ export const CreateAccounts = forwardRef<CreateAccountsRef, CreateAccountsProps>
         };
       });
 
+      // Mark that user has made changes
+      setHasUserChanges(true);
+
       // Set the auto-edit ID for the new child item
       const treeItemId = `${colKey}-${newAccountId}`;
       setAutoEditId(treeItemId);
@@ -1433,6 +1546,7 @@ export const CreateAccounts = forwardRef<CreateAccountsRef, CreateAccountsProps>
         },
         isLoading: saveMapping.isPending,
         saveLoading: saveMapping.isPending,
+        isAutoSaving: autoSave.isSaving,
       }),
       [selectedCompanyId, selectedTab, localMapping, saveMapping]
     );

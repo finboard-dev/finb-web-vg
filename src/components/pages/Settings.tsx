@@ -55,7 +55,6 @@ interface DataSource {
 const USER_ROLES = {
   ADMIN: 'ADMIN',
   MEMBER: 'MEMBER',
-  EXTERNAL_MEMBER: 'EXTERNAL_MEMBER',
 };
 
 const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
@@ -99,6 +98,22 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   const [inviteRole, setInviteRole] = useState(USER_ROLES.ADMIN);
   const [inviteCompanies, setInviteCompanies] = useState<string[]>([]);
   const [selectAllCompanies, setSelectAllCompanies] = useState(false);
+  const [showRoleDropdown, setShowRoleDropdown] = useState(false);
+
+  // Close role dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (showRoleDropdown && !target.closest('.role-dropdown-container')) {
+        setShowRoleDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showRoleDropdown]);
   const [userToDelete, setUserToDelete] = useState<any>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [originalCompanyAccess, setOriginalCompanyAccess] = useState<string[]>([]);
@@ -591,10 +606,10 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                         </span>
                       </div>
                     </div>
-                    <div className="space-y-1">
+                    {/* <div className="space-y-1">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Your Role</p>
                       <p className="text-sm text-gray-900">{selectedOrganization.role?.name || 'Not specified'}</p>
-                    </div>
+                    </div> */}
                     {selectedOrganization.enabledFeatures && selectedOrganization.enabledFeatures.length > 0 && (
                       <div className="space-y-1">
                         <p className="text-xs text-gray-500 uppercase tracking-wide">Enabled Features</p>
@@ -653,11 +668,22 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   const renderUsersRoles = () => {
     const filteredOrgUsers = (orgUsers || []).filter((user: any) => {
       const term = searchTerm.trim().toLowerCase();
-      if (!term) return true;
-      return (
-        (user.name && user.name.toLowerCase().includes(term)) || (user.email && user.email.toLowerCase().includes(term))
-      );
+      const roleFilterMatch = roleFilter === 'All Roles' || user.roleId === roleFilter;
+      if (!term && roleFilterMatch) return true;
+      if (term && roleFilterMatch) {
+        return (
+          (user.name && user.name.toLowerCase().includes(term)) ||
+          (user.email && user.email.toLowerCase().includes(term))
+        );
+      }
+      return false;
     });
+
+    // Get unique roles for the filter dropdown
+    const uniqueRoles = Array.from(new Set((orgUsers || []).map((user: any) => user.roleId))).filter(
+      (role): role is string => Boolean(role)
+    );
+
     return (
       <Card className="border-gray-200 bg-white shadow-sm w-full">
         <CardHeader className="bg-white border-b border-gray-100 px-6 py-4">
@@ -676,10 +702,26 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   placeholder="Find by name"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-4 py-2 bg-white border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-72 pl-10 pr-4 h-9 bg-white border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none "
                 />
               </div>
-              {/* Role filter can be kept or removed as needed */}
+              <div className="relative">
+                <Select value={roleFilter} onValueChange={setRoleFilter}>
+                  <SelectTrigger className="w-40 bg-white border border-gray-300 text-gray-900 hover:bg-gray-50 h-10 px-4">
+                    <SelectValue className="text-gray-900" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border border-gray-200 shadow-lg rounded-md">
+                    <SelectItem value="All Roles" className="text-gray-900 hover:bg-gray-50 focus:bg-gray-50">
+                      All Roles
+                    </SelectItem>
+                    {uniqueRoles.map((role) => (
+                      <SelectItem key={role} value={role} className="text-gray-900 hover:bg-gray-50 focus:bg-gray-50">
+                        {role}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             {isSuperAdmin && (
               <div className="flex items-center gap-2">
@@ -702,7 +744,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   onClick={() => setShowInviteModal(true)}
                   className="bg-gray-800 hover:bg-gray-900 text-white border-gray-800 px-4 py-2 rounded-md font-medium"
                 >
-                  Add User
+                  Add users
                 </Button>
               </div>
             )}
@@ -725,7 +767,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <Table className="bg-white min-w-[800px]">
+                <Table className="bg-white min-w-[800px] shadow-sm border border-gray-200 rounded-lg overflow-hidden">
                   <TableHeader className="bg-gray-50">
                     <TableRow className="bg-gray-50 border-b border-gray-200">
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Name</TableHead>
@@ -737,66 +779,101 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                       )}
                     </TableRow>
                   </TableHeader>
-                  <TableBody className="bg-white">
+                  <TableBody className="bg-white overflow-y-auto max-h-[200px]">
                     {filteredOrgUsers.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={isSuperAdmin ? 5 : 4} className="text-center py-8 text-gray-500">
-                          {searchTerm ? 'No users found matching your search.' : 'No users found.'}
+                          {searchTerm || roleFilter !== 'All Roles'
+                            ? 'No users found matching your search criteria.'
+                            : 'No users found.'}
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredOrgUsers.map((user: any) => (
-                        <TableRow key={user.id} className="border-b border-gray-100 bg-white hover:bg-gray-50">
-                          <TableCell className="px-6 py-4 font-medium text-gray-900 bg-white">{user.name}</TableCell>
-                          <TableCell className="px-6 py-4 text-gray-600 bg-white">{user.email}</TableCell>
-                          <TableCell className="px-6 py-4 text-gray-600 bg-white">{user.roleId}</TableCell>
-                          <TableCell className="px-6 py-4 bg-white">
+                      filteredOrgUsers.map((user: any, index: number) => (
+                        <TableRow
+                          key={user.id}
+                          className={`border-b border-gray-100 hover:bg-gray-50 transition-colors duration-150 ${
+                            index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                          }`}
+                        >
+                          <TableCell className="px-6 py-4 font-medium text-gray-900 border-r border-gray-200">
+                            {user.name}
+                          </TableCell>
+                          <TableCell className="px-6 py-4 text-gray-600 border-r border-gray-200">
+                            {user.email}
+                          </TableCell>
+                          <TableCell className="px-6 py-4 border-r border-gray-200 text-gray-600">
+                            {user.roleId}
+                          </TableCell>
+                          <TableCell className="px-6 py-4 border-r border-gray-200">
                             {user.roleId === 'SUPER_ADMIN' ? (
-                              <span>All companies accessible</span>
+                              <span className="text-gray-600">All companies accessible</span>
                             ) : (
                               (() => {
-                                const accessString =
-                                  user.accessibleCompanies && user.accessibleCompanies.length > 0
-                                    ? user.accessibleCompanies
-                                        .filter((c: any) => c.status === 'ACTIVE')
-                                        .map((c: any) => c.name)
-                                        .join(', ') || 'No Company'
-                                    : 'No Company';
-                                const truncated =
-                                  accessString.length > 10 ? accessString.slice(0, 10) + '...' : accessString;
-                                return (
-                                  <button
-                                    onClick={() => {
-                                      if (isSuperAdmin) {
-                                        setSelectedUser(user);
-                                        setShowCompanyModal(true);
-                                        setOriginalCompanyAccess(
-                                          (user.accessibleCompanies || [])
-                                            .filter((c: any) => c.status === 'ACTIVE')
-                                            .map((c: any) => c.id)
-                                        );
-                                      }
-                                    }}
-                                    className={`flex items-center text-gray-600 bg-transparent border-none ${
-                                      isSuperAdmin ? 'hover:text-gray-800 cursor-pointer' : 'cursor-default'
-                                    }`}
-                                    title={isSuperAdmin ? accessString : 'Only super admins can modify company access'}
-                                  >
-                                    {truncated}
-                                    {isSuperAdmin && <ChevronDown className="h-3 w-3 ml-1 text-gray-400" />}
-                                  </button>
+                                const activeCompanies = (user.accessibleCompanies || []).filter(
+                                  (c: any) => c.status === 'ACTIVE'
                                 );
+                                const companyNames = activeCompanies.map((c: any) => c.name);
+                                const accessString = companyNames.length > 0 ? companyNames.join(', ') : 'No Company';
+
+                                if (companyNames.length > 2) {
+                                  const displayText = `${companyNames.slice(0, 2).join(', ')}, ${
+                                    companyNames.length - 2
+                                  } more`;
+                                  return (
+                                    <button
+                                      onClick={() => {
+                                        if (isSuperAdmin) {
+                                          setSelectedUser(user);
+                                          setShowCompanyModal(true);
+                                          setOriginalCompanyAccess(activeCompanies.map((c: any) => c.id));
+                                        }
+                                      }}
+                                      className={`flex items-center text-gray-600 bg-transparent border-none ${
+                                        isSuperAdmin ? 'hover:text-gray-800 cursor-pointer' : 'cursor-default'
+                                      }`}
+                                      title={
+                                        isSuperAdmin ? accessString : 'Only super admins can modify company access'
+                                      }
+                                    >
+                                      {displayText}
+                                      {isSuperAdmin && <ChevronDown className="h-3 w-3 ml-1 text-gray-400" />}
+                                    </button>
+                                  );
+                                } else {
+                                  return (
+                                    <button
+                                      onClick={() => {
+                                        if (isSuperAdmin) {
+                                          setSelectedUser(user);
+                                          setShowCompanyModal(true);
+                                          setOriginalCompanyAccess(activeCompanies.map((c: any) => c.id));
+                                        }
+                                      }}
+                                      className={`flex items-center text-gray-600 bg-transparent border-none ${
+                                        isSuperAdmin ? 'hover:text-gray-800 cursor-pointer' : 'cursor-default'
+                                      }`}
+                                      title={
+                                        isSuperAdmin ? accessString : 'Only super admins can modify company access'
+                                      }
+                                    >
+                                      {accessString}
+                                      {isSuperAdmin && <ChevronDown className="h-3 w-3 ml-1 text-gray-400" />}
+                                    </button>
+                                  );
+                                }
                               })()
                             )}
                           </TableCell>
                           {isSuperAdmin && (
-                            <TableCell className="px-6 py-4 bg-white">
+                            <TableCell className="px-6 py-4">
                               <button
-                                className="text-gray-400 hover:text-red-600 bg-transparent border-none"
+                                className="text-gray-400 hover:text-red-600 bg-transparent border-none transition-colors duration-200"
                                 onClick={() => {
                                   setUserToDelete(user);
                                   setShowDeleteDialog(true);
                                 }}
+                                title="Delete user"
                               >
                                 <Trash2Icon className="h-4 w-4" />
                               </button>
@@ -811,12 +888,11 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
             )}
           </div>
 
-          {/* Company Access Modal */}
           <Dialog open={showCompanyModal} onOpenChange={setShowCompanyModal}>
-            <DialogContent className="max-w-md bg-white border border-gray-200 shadow-xl rounded-lg">
-              <DialogHeader className="bg-white border-b border-gray-100 pb-4">
+            <DialogContent className="max-w-md bg-white border p-0 m-0 border-gray-200 shadow-xl rounded-lg">
+              <DialogHeader className="bg-white border-gray-100">
                 <div className="flex items-center justify-between">
-                  <div>
+                  <div className="p-4">
                     <DialogTitle className="text-lg font-semibold text-gray-900">Company access</DialogTitle>
                     <p className="text-sm text-gray-500 mt-1">
                       {selectedUser ? selectedUser?.name : ''} has access to{' '}
@@ -826,60 +902,75 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   </div>
                 </div>
               </DialogHeader>
-              <div className="mt-4 bg-white pb-6">
-                <div className="overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-gray-50">
-                        <TableHead className="text-gray-600 font-medium px-6 py-3">Company Name</TableHead>
-                        <TableHead className="text-gray-600 font-medium px-6 py-3">Permissions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {(orgCompanies || []).map((company: any) => {
-                        const isActive = company.status === 'ACTIVE';
-                        const userHasAccess = selectedUser?.accessibleCompanies?.some(
-                          (c: any) => c.id === company.id && c.status === 'ACTIVE'
-                        );
-                        return (
-                          <TableRow key={company.id} className="border-b border-gray-100">
-                            <TableCell className="px-6 py-3">
-                              <span className="text-gray-900 font-medium">{company.name}</span>
-                            </TableCell>
-                            <TableCell className="px-6 py-3">
-                              <Select
-                                value={companyAccessDraft.includes(company.id) ? 'Full Access' : 'No Access'}
-                                disabled={!isActive || !isSuperAdmin}
-                                onValueChange={(value) => handleCompanyAccessChange(company.id, value)}
-                              >
-                                <SelectTrigger className="w-32 bg-white border border-gray-300 text-gray-900 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                                  <SelectValue className="text-gray-900" />
-                                </SelectTrigger>
-                                <SelectContent className="bg-white border border-gray-200 shadow-lg rounded-md">
-                                  <SelectItem
-                                    value="Full Access"
-                                    className="hover:bg-gray-50 focus:bg-gray-50"
-                                    disabled={!isActive}
+              <div className="bg-white pb-6">
+                <div className="max-h-[300px] border-b border-t border-gray-200 overflow-x-hidden relative">
+                  <div className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200">
+                    <div className="grid text-sm text-primary font-semibold grid-cols-2">
+                      <div className="px-6 py-3 ">Company Name</div>
+                      <div className="px-6 py-3 ml-12">Permissions</div>
+                    </div>
+                  </div>
+                  <div className="overflow-y-auto max-h-[300px]">
+                    <Table>
+                      <TableBody>
+                        {(orgCompanies || []).map((company: any) => {
+                          const isActive = company.status === 'ACTIVE';
+                          const userHasAccess = selectedUser?.accessibleCompanies?.some(
+                            (c: any) => c.id === company.id && c.status === 'ACTIVE'
+                          );
+                          return (
+                            <TableRow
+                              key={company.id}
+                              className="border-b border-gray-100"
+                              style={{ borderBottom: '1px solid #f3f4f6 !important' }}
+                            >
+                              <TableCell className="px-6 py-3">
+                                <span className="text-gray-900 font-medium">{company.name}</span>
+                              </TableCell>
+                              <TableCell className="px-6 py-1 border-l border-gray-200">
+                                <Select
+                                  value={companyAccessDraft.includes(company.id) ? 'Full Access' : 'No Access'}
+                                  disabled={!isActive || !isSuperAdmin}
+                                  onValueChange={(value) => handleCompanyAccessChange(company.id, value)}
+                                >
+                                  <SelectTrigger
+                                    className="bg-white text-gray-900 hover:bg-transparent bg-transparent border-none"
+                                    style={{ width: '100% !important' }}
                                   >
-                                    <span className="text-green-600 font-medium">Full Access</span>
-                                  </SelectItem>
-                                  <SelectItem
-                                    value="No Access"
-                                    className="hover:bg-gray-50 focus:bg-gray-50"
-                                    disabled={!isActive}
+                                    <SelectValue className="text-gray-900" />
+                                  </SelectTrigger>
+                                  <SelectContent
+                                    className="bg-white border border-gray-200 shadow-lg rounded-md"
+                                    style={{
+                                      width: '100% !important',
+                                      minWidth: 'var(--radix-select-trigger-width) !important',
+                                    }}
                                   >
-                                    <span className="text-gray-500 font-medium">No Access</span>
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+                                    <SelectItem
+                                      value="Full Access"
+                                      className="hover:bg-gray-50 focus:bg-gray-50"
+                                      disabled={!isActive}
+                                    >
+                                      <span className="text-green-600 font-medium">Full Access</span>
+                                    </SelectItem>
+                                    <SelectItem
+                                      value="No Access"
+                                      className="hover:bg-gray-50 focus:bg-gray-50"
+                                      disabled={!isActive}
+                                    >
+                                      <span className="text-gray-500 font-medium">No Access</span>
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </div>
-                <div className="mt-6 flex justify-end bg-white border-t border-gray-100 pt-4">
+                <div className="mt-28 flex px-4 justify-end bg-white border-t border-gray-100 pt-4">
                   <Button
                     onClick={handleSaveCompanyAccess}
                     className="bg-gray-800 hover:bg-gray-900 text-white border-gray-800 px-4 py-2 rounded-md font-medium"
@@ -900,124 +991,220 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
           </Dialog>
 
           {/* Invite/Manage Users Modal */}
-          <Dialog open={showInviteModal} onOpenChange={setShowInviteModal}>
-            <DialogContent className="max-w-md bg-white border border-gray-200 shadow-xl rounded-lg">
-              <DialogHeader className="bg-white border-b border-gray-100 pb-4">
-                <div className="flex items-center justify-between">
+          {showInviteModal && (
+            <div
+              className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+              onClick={() => setShowInviteModal(false)}
+            >
+              <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+                {/* Header */}
+                <div className="flex items-center justify-between p-6 border-b border-gray-200">
                   <div>
-                    <DialogTitle className="text-lg font-semibold text-gray-900">Manage Users</DialogTitle>
-                    <p className="text-sm text-gray-500 mt-1">Fill in the details to invite a user</p>
+                    <h2 className="text-xl font-semibold text-gray-900">Invite User & Assign roles</h2>
+                    <p className="text-sm text-gray-500 mt-1">Enter emails and select a role to invite users</p>
                   </div>
-                </div>
-              </DialogHeader>
-              <div className="mt-4 space-y-4 bg-white px-6 pb-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-                  <input
-                    type="text"
-                    value={inviteFirstName}
-                    onChange={(e) => setInviteFirstName(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="First Name"
+                  <X
+                    onClick={() => setShowInviteModal(false)}
+                    className="text-primary hover:text-primary/95 mb-6 ml-3 p-1"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                  <input
-                    type="text"
-                    value={inviteLastName}
-                    onChange={(e) => setInviteLastName(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Last Name"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Quickbooks Email</label>
-                  <input
-                    type="email"
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="name@email.com"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-                  <Select value={inviteRole} onValueChange={(val) => setInviteRole(val as keyof typeof USER_ROLES)}>
-                    <SelectTrigger className="w-full bg-white border border-gray-300 text-gray-900 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                      <SelectValue className="text-gray-900" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white border border-gray-200 shadow-lg rounded-md">
-                      <SelectItem value={USER_ROLES.ADMIN} className="text-gray-900 hover:bg-gray-50 focus:bg-gray-50">
-                        ADMIN
-                      </SelectItem>
-                      <SelectItem value={USER_ROLES.MEMBER} className="text-gray-900 hover:bg-gray-50 focus:bg-gray-50">
-                        MEMBER
-                      </SelectItem>
-                      <SelectItem
-                        value={USER_ROLES.EXTERNAL_MEMBER}
-                        className="text-gray-900 hover:bg-gray-50 focus:bg-gray-50"
-                      >
-                        EXTERNAL_MEMBER
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {inviteRole !== USER_ROLES.ADMIN && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Companies</label>
-                    <div className="border border-gray-300 rounded-md p-2">
-                      <div className="flex items-center mb-2">
-                        <input
-                          type="checkbox"
-                          checked={selectAllCompanies}
-                          onChange={handleSelectAllCompanies}
-                          disabled={inviteRole === USER_ROLES.ADMIN}
-                          className="mr-2"
-                        />
-                        <span className="text-sm">Select All</span>
-                      </div>
-                      <div className="max-h-32 overflow-y-auto">
-                        {(orgCompanies || [])
-                          .filter((c: any) => c.status === 'ACTIVE')
-                          .map((company: any) => (
-                            <div key={company.id} className="flex items-center mb-1">
-                              <input
-                                type="checkbox"
-                                checked={inviteCompanies.includes(company.id)}
-                                onChange={() => handleCompanySelect(company.id)}
-                                disabled={inviteRole === USER_ROLES.ADMIN}
-                                className="mr-2"
-                              />
-                              <span className="text-sm">{company.name}</span>
-                            </div>
-                          ))}
-                        {(orgCompanies || []).filter((c: any) => c.status === 'ACTIVE').length === 0 && (
-                          <span className="text-gray-400 text-sm">No active companies available</span>
-                        )}
-                      </div>
+
+                {/* Content */}
+                <div className="p-6 space-y-6">
+                  {/* First Name and Last Name Row */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                      <input
+                        type="text"
+                        value={inviteFirstName}
+                        onChange={(e) => setInviteFirstName(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none"
+                        placeholder="First Name"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                      <input
+                        type="text"
+                        value={inviteLastName}
+                        onChange={(e) => setInviteLastName(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none"
+                        placeholder="Last Name"
+                      />
                     </div>
                   </div>
-                )}
-                <div className="flex justify-end pt-4 bg-white border-t border-gray-100">
-                  <Button
+
+                  {/* Quickbooks Email */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Quickbooks email</label>
+                    <input
+                      type="email"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none"
+                      placeholder="Quickbooks email"
+                    />
+                  </div>
+
+                  {/* Role */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                    <div className="relative role-dropdown-container">
+                      <button
+                        onClick={() => setShowRoleDropdown(!showRoleDropdown)}
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 bg-white text-left flex items-center justify-between outline-none h-11"
+                      >
+                        <span>{inviteRole}</span>
+                        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+
+                      {showRoleDropdown && (
+                        <div
+                          className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-10"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div
+                            onClick={() => {
+                              setInviteRole(USER_ROLES.ADMIN);
+                              setShowRoleDropdown(false);
+                            }}
+                            className="px-3 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
+                          >
+                            <div className="text-sm font-medium text-gray-900">ADMIN</div>
+                            <div className="text-xs text-gray-500 mt-0.5">Full access to all features and settings</div>
+                          </div>
+                          <div
+                            onClick={() => {
+                              setInviteRole(USER_ROLES.MEMBER);
+                              setShowRoleDropdown(false);
+                            }}
+                            className="px-3 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
+                          >
+                            <div className="text-sm font-medium text-gray-900">MEMBER</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                              Standard access with limited administrative features
+                            </div>
+                          </div>
+                          {/* <div
+                            onClick={() => {
+                              setInviteRole(USER_ROLES.EXTERNAL_MEMBER);
+                              setShowRoleDropdown(false);
+                            }}
+                            className="px-3 py-3 hover:bg-gray-50 cursor-pointer"
+                          >
+                            <div className="text-sm font-medium text-gray-900">EXTERNAL_MEMBER</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                              Read-only access for external collaborators
+                            </div>
+                          </div> */}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Companies */}
+                  {inviteRole !== USER_ROLES.ADMIN && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Companies</label>
+                      <div className="border border-gray-300 rounded-md p-4 bg-white">
+                        {/* Select All */}
+                        <div className="flex items-center mb-4 pb-3 border-b border-gray-200">
+                          <div className="flex items-center">
+                            <div className="relative">
+                              <input
+                                type="checkbox"
+                                checked={selectAllCompanies}
+                                onChange={handleSelectAllCompanies}
+                                className="sr-only"
+                              />
+                              <div
+                                onClick={handleSelectAllCompanies}
+                                className={`w-4 h-4 border rounded cursor-pointer flex items-center justify-center mr-3 ${
+                                  selectAllCompanies ? 'bg-white border-gray-300' : 'bg-white border-gray-300'
+                                }`}
+                              >
+                                {selectAllCompanies && (
+                                  <svg className="w-3 h-3 text-[#007AFF]" fill="currentColor" viewBox="0 0 20 20">
+                                    <path
+                                      fillRule="evenodd"
+                                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                      clipRule="evenodd"
+                                    />
+                                  </svg>
+                                )}
+                              </div>
+                            </div>
+                            <span className="text-sm font-medium text-gray-900">Select All</span>
+                          </div>
+                        </div>
+
+                        {/* Company List */}
+                        <div className="max-h-32 overflow-y-auto space-y-3">
+                          {(orgCompanies || [])
+                            .filter((c: any) => c.status === 'ACTIVE')
+                            .map((company: any) => (
+                              <div key={company.id} className="flex items-center">
+                                <div className="relative">
+                                  <input
+                                    type="checkbox"
+                                    checked={inviteCompanies.includes(company.id)}
+                                    onChange={() => handleCompanySelect(company.id)}
+                                    className="sr-only"
+                                  />
+                                  <div
+                                    onClick={() => handleCompanySelect(company.id)}
+                                    className={`w-4 h-4 border rounded cursor-pointer flex items-center justify-center mr-3 ${
+                                      inviteCompanies.includes(company.id)
+                                        ? 'bg-white border-gray-300'
+                                        : 'bg-white border-gray-300'
+                                    }`}
+                                  >
+                                    {inviteCompanies.includes(company.id) && (
+                                      <svg className="w-3 h-3 text-[#007AFF]" fill="currentColor" viewBox="0 0 20 20">
+                                        <path
+                                          fillRule="evenodd"
+                                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                          clipRule="evenodd"
+                                        />
+                                      </svg>
+                                    )}
+                                  </div>
+                                </div>
+                                <span className="text-sm text-gray-900">{company.name}</span>
+                              </div>
+                            ))}
+                          {(orgCompanies || []).filter((c: any) => c.status === 'ACTIVE').length === 0 && (
+                            <span className="text-gray-400 text-sm">No active companies available</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer */}
+                <div className="flex justify-end px-6 py-4 bg-white border-t border-gray-200">
+                  <button
                     onClick={handleSendInvite}
-                    className="bg-gray-800 hover:bg-gray-900 text-white border-gray-800 px-4 py-2 rounded-md font-medium"
                     disabled={inviteUserLoading}
+                    className="bg-gray-800 hover:bg-gray-900 text-white px-6 py-2.5 rounded-md font-medium disabled:opacity-50 flex items-center gap-2"
                   >
                     {inviteUserLoading ? (
-                      <div className="flex items-center gap-2">
+                      <>
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        Adding User...
-                      </div>
+                        Sending Invite...
+                      </>
                     ) : (
-                      'Add User'
+                      'Send Invite'
                     )}
-                  </Button>
+                  </button>
                 </div>
               </div>
-            </DialogContent>
-          </Dialog>
+            </div>
+          )}
 
           {/* Delete User Alert Dialog */}
           <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

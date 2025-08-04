@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Announcements,
   DndContext,
@@ -20,14 +20,9 @@ import {
   Modifier,
   defaultDropAnimation,
   UniqueIdentifier,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  verticalListSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+} from '@dnd-kit/core';
+import { SortableContext, arrayMove, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 // Types
 interface TreeItem {
@@ -119,17 +114,9 @@ function getMinDepth({ nextItem }: { nextItem: FlattenedItem }) {
   return 0;
 }
 
-function flatten(
-  items: TreeItems,
-  parentId: UniqueIdentifier | null = null,
-  depth = 0
-): FlattenedItem[] {
+function flatten(items: TreeItems, parentId: UniqueIdentifier | null = null, depth = 0): FlattenedItem[] {
   return items.reduce<FlattenedItem[]>((acc, item, index) => {
-    return [
-      ...acc,
-      { ...item, parentId, depth, index },
-      ...flatten(item.children, item.id, depth + 1),
-    ];
+    return [...acc, { ...item, parentId, depth, index }, ...flatten(item.children, item.id, depth + 1)];
   }, []);
 }
 
@@ -138,7 +125,7 @@ function flattenTree(items: TreeItems): FlattenedItem[] {
 }
 
 function buildTree(flattenedItems: FlattenedItem[]): TreeItems {
-  const root: TreeItem = { id: "root", children: [] };
+  const root: TreeItem = { id: 'root', children: [] };
   const nodes: Record<string, TreeItem> = { [root.id]: root };
   const items = flattenedItems.map((item) => ({ ...item, children: [] }));
 
@@ -158,10 +145,7 @@ function findItem(items: TreeItem[], itemId: UniqueIdentifier) {
   return items.find(({ id }) => id === itemId);
 }
 
-function findItemDeep(
-  items: TreeItems,
-  itemId: UniqueIdentifier
-): TreeItem | undefined {
+function findItemDeep(items: TreeItems, itemId: UniqueIdentifier): TreeItem | undefined {
   for (const item of items) {
     const { id, children } = item;
 
@@ -253,27 +237,14 @@ function removeChildrenOf(items: FlattenedItem[], ids: UniqueIdentifier[]) {
 }
 
 // Keyboard coordinates
-const sortableTreeKeyboardCoordinates: (
-  context: SensorContext,
-  indicator: boolean,
-  indentationWidth: number
-) => any =
+const sortableTreeKeyboardCoordinates: (context: SensorContext, indicator: boolean, indentationWidth: number) => any =
   (context, indicator, indentationWidth) =>
   (
     event: any,
-    {
-      currentCoordinates,
-      context: {
-        active,
-        over,
-        collisionRect,
-        droppableRects,
-        droppableContainers,
-      },
-    }: any
+    { currentCoordinates, context: { active, over, collisionRect, droppableRects, droppableContainers } }: any
   ) => {
-    const directions = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"];
-    const horizontal = ["ArrowLeft", "ArrowRight"];
+    const directions = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'];
+    const horizontal = ['ArrowLeft', 'ArrowRight'];
 
     if (directions.includes(event.code)) {
       if (!active || !collisionRect) {
@@ -287,16 +258,10 @@ const sortableTreeKeyboardCoordinates: (
       } = context;
 
       if (horizontal.includes(event.code) && over?.id) {
-        const { depth, maxDepth, minDepth } = getProjection(
-          items,
-          active.id,
-          over.id,
-          offset,
-          indentationWidth
-        );
+        const { depth, maxDepth, minDepth } = getProjection(items, active.id, over.id, offset, indentationWidth);
 
         switch (event.code) {
-          case "ArrowLeft":
+          case 'ArrowLeft':
             if (depth > minDepth) {
               return {
                 ...currentCoordinates,
@@ -304,7 +269,7 @@ const sortableTreeKeyboardCoordinates: (
               };
             }
             break;
-          case "ArrowRight":
+          case 'ArrowRight':
             if (depth < maxDepth) {
               return {
                 ...currentCoordinates,
@@ -331,12 +296,12 @@ const sortableTreeKeyboardCoordinates: (
         }
 
         switch (event.code) {
-          case "ArrowDown":
+          case 'ArrowDown':
             if (collisionRect.top < rect.top) {
               containers.push(container);
             }
             break;
-          case "ArrowUp":
+          case 'ArrowUp':
             if (collisionRect.top > rect.top) {
               containers.push(container);
             }
@@ -374,9 +339,7 @@ const sortableTreeKeyboardCoordinates: (
             );
             const isBelow = newIndex > activeIndex;
             const modifier = isBelow ? 1 : -1;
-            const offset = indicator
-              ? (collisionRect.height - activeRect.height) / 2
-              : 0;
+            const offset = indicator ? (collisionRect.height - activeRect.height) / 2 : 0;
 
             const newCoordinates = {
               x: newRect.left + depth * indentationWidth,
@@ -393,8 +356,7 @@ const sortableTreeKeyboardCoordinates: (
   };
 
 // Tree Item Component
-interface TreeItemProps
-  extends Omit<React.HTMLAttributes<HTMLLIElement>, "id"> {
+interface TreeItemProps extends Omit<React.HTMLAttributes<HTMLLIElement>, 'id'> {
   childCount?: number;
   clone?: boolean;
   collapsed?: boolean;
@@ -436,33 +398,25 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     return (
       <li
         className={`list-none box-border pl-[calc(var(--spacing))] mb-[-1px] ${
-          clone ? "inline-block pointer-events-none p-0 pl-[10px] pt-[5px]" : ""
-        } ${
-          ghost
-            ? indicator
-              ? "opacity-100 relative z-[1] mb-[-1px]"
-              : "opacity-50"
-            : ""
-        } ${disableSelection ? "select-none" : ""} ${
-          disableInteraction ? "pointer-events-none" : ""
-        }`}
+          clone ? 'inline-block pointer-events-none p-0 pl-[10px] pt-[5px]' : ''
+        } ${ghost ? (indicator ? 'opacity-100 relative z-[1] mb-[-1px]' : 'opacity-50') : ''} ${
+          disableSelection ? 'select-none' : ''
+        } ${disableInteraction ? 'pointer-events-none' : ''}`}
         ref={wrapperRef}
         style={
           {
-            "--spacing": `${indentationWidth * depth}px`,
+            '--spacing': `${indentationWidth * depth}px`,
           } as React.CSSProperties
         }
         {...props}
       >
         <div
           className={`relative flex items-center p-[var(--vertical-padding,10px)] pr-[10px] bg-white border border-[#dedede] text-[#222] box-border ${
-            clone
-              ? "pr-[24px] rounded-[4px] shadow-[0px_15px_15px_0_rgba(34,33,81,0.1)]"
-              : ""
+            clone ? 'pr-[24px] rounded-[4px] shadow-[0px_15px_15px_0_rgba(34,33,81,0.1)]' : ''
           } ${
             ghost && indicator
               ? 'relative p-0 h-[8px] border-[#2389ff] bg-[#56a1f8] before:absolute before:left-[-8px] before:top-[-4px] before:block before:content-[""] before:w-[12px] before:h-[12px] before:rounded-full before:border before:border-[#2389ff] before:bg-white'
-              : ""
+              : ''
           }`}
           ref={ref}
           style={style}
@@ -471,27 +425,19 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
           {onCollapse && (
             <Action
               onClick={(e) => {
-                console.log("Collapse button clicked!");
-                console.log("Current collapsed state:", collapsed);
-                console.log("onCollapse function:", onCollapse);
+                console.log('Collapse button clicked!');
+                console.log('Current collapsed state:', collapsed);
+                console.log('onCollapse function:', onCollapse);
                 onCollapse();
               }}
-              className={`transition-transform duration-[250ms] ease-in-out ${
-                collapsed ? "rotate-[-90deg]" : ""
-              }`}
+              className={`transition-transform duration-[250ms] ease-in-out ${collapsed ? 'rotate-[-90deg]' : ''}`}
             >
-              <svg
-                width="10"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 70 41"
-              >
+              <svg width="10" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 41">
                 <path d="M30.76 39.2402C31.885 40.3638 33.41 40.995 35 40.995C36.59 40.995 38.115 40.3638 39.24 39.2402L68.24 10.2402C69.2998 9.10284 69.8768 7.59846 69.8494 6.04406C69.822 4.48965 69.1923 3.00657 68.093 1.90726C66.9937 0.807959 65.5106 0.178263 63.9562 0.150837C62.4018 0.123411 60.8974 0.700397 59.76 1.76024L35 26.5102L10.24 1.76024C9.10259 0.700397 7.59822 0.123411 6.04381 0.150837C4.4894 0.178263 3.00632 0.807959 1.90702 1.90726C0.807714 3.00657 0.178019 4.48965 0.150593 6.04406C0.123167 7.59846 0.700153 9.10284 1.75999 10.2402L30.76 39.2402Z" />
               </svg>
             </Action>
           )}
-          <span className="flex-grow pl-[0.5rem] whitespace-nowrap text-ellipsis overflow-hidden">
-            {value}
-          </span>
+          <span className="flex-grow pl-[0.5rem] whitespace-nowrap text-ellipsis overflow-hidden">{value}</span>
           {!clone && onRemove && <Remove onClick={onRemove} />}
           {clone && childCount && childCount > 1 ? (
             <span className="absolute top-[-10px] right-[-10px] flex items-center justify-center w-[24px] h-[24px] rounded-full bg-[#2389ff] text-[0.8rem] font-semibold text-white">
@@ -504,7 +450,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
   }
 );
 
-TreeItem.displayName = "TreeItem";
+TreeItem.displayName = 'TreeItem';
 
 // Action Component
 interface ActionProps extends React.HTMLAttributes<HTMLButtonElement> {
@@ -512,7 +458,7 @@ interface ActionProps extends React.HTMLAttributes<HTMLButtonElement> {
     fill: string;
     background: string;
   };
-  cursor?: React.CSSProperties["cursor"];
+  cursor?: React.CSSProperties['cursor'];
 }
 
 const Action = React.forwardRef<HTMLButtonElement, ActionProps>(
@@ -527,8 +473,8 @@ const Action = React.forwardRef<HTMLButtonElement, ActionProps>(
           {
             ...style,
             cursor,
-            "--fill": active?.fill,
-            "--background": active?.background,
+            '--fill': active?.fill,
+            '--background': active?.background,
           } as React.CSSProperties
         }
       >
@@ -538,32 +484,25 @@ const Action = React.forwardRef<HTMLButtonElement, ActionProps>(
   }
 );
 
-Action.displayName = "Action";
+Action.displayName = 'Action';
 
 // Handle Component
-const Handle = React.forwardRef<HTMLButtonElement, ActionProps>(
-  (props, ref) => {
-    return (
-      <Action
-        ref={ref}
-        cursor="grab"
-        data-cypress="draggable-handle"
-        {...props}
+const Handle = React.forwardRef<HTMLButtonElement, ActionProps>((props, ref) => {
+  return (
+    <Action ref={ref} cursor="grab" data-cypress="draggable-handle" {...props}>
+      <svg
+        viewBox="0 0 20 20"
+        width="12"
+        height="12"
+        className="flex-none m-auto h-full overflow-visible fill-[#919eab] hover:fill-[#6f7b88]"
       >
-        <svg
-          viewBox="0 0 20 20"
-          width="12"
-          height="12"
-          className="flex-none m-auto h-full overflow-visible fill-[#919eab] hover:fill-[#6f7b88]"
-        >
-          <path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"></path>
-        </svg>
-      </Action>
-    );
-  }
-);
+        <path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"></path>
+      </svg>
+    </Action>
+  );
+});
 
-Handle.displayName = "Handle";
+Handle.displayName = 'Handle';
 
 // Remove Component
 function Remove(props: ActionProps) {
@@ -571,8 +510,8 @@ function Remove(props: ActionProps) {
     <Action
       {...props}
       active={{
-        fill: "rgba(255, 70, 70, 0.95)",
-        background: "rgba(255, 70, 70, 0.1)",
+        fill: 'rgba(255, 70, 70, 0.95)',
+        background: 'rgba(255, 70, 70, 0.1)',
       }}
     >
       <svg
@@ -593,10 +532,7 @@ interface SortableTreeItemProps extends TreeItemProps {
   id: UniqueIdentifier;
 }
 
-const SortableTreeItem = React.forwardRef<
-  HTMLDivElement,
-  SortableTreeItemProps
->(({ id, depth, ...props }, ref) => {
+const SortableTreeItem = React.forwardRef<HTMLDivElement, SortableTreeItemProps>(({ id, depth, ...props }, ref) => {
   const {
     attributes,
     isDragging,
@@ -608,8 +544,7 @@ const SortableTreeItem = React.forwardRef<
     transition,
   } = useSortable({
     id,
-    animateLayoutChanges: ({ isSorting, wasDragging }) =>
-      isSorting || wasDragging ? false : true,
+    animateLayoutChanges: ({ isSorting, wasDragging }) => (isSorting || wasDragging ? false : true),
   });
 
   const style: React.CSSProperties = {
@@ -635,33 +570,33 @@ const SortableTreeItem = React.forwardRef<
   );
 });
 
-SortableTreeItem.displayName = "SortableTreeItem";
+SortableTreeItem.displayName = 'SortableTreeItem';
 
 // Main SortableTree Component
 const initialItems: TreeItems = [
   {
-    id: "Home",
+    id: 'Home',
     children: [],
   },
   {
-    id: "Collections",
+    id: 'Collections',
     children: [
-      { id: "Spring", children: [] },
-      { id: "Summer", children: [] },
-      { id: "Fall", children: [] },
-      { id: "Winter", children: [] },
+      { id: 'Spring', children: [] },
+      { id: 'Summer', children: [] },
+      { id: 'Fall', children: [] },
+      { id: 'Winter', children: [] },
     ],
     collapsed: false,
   },
   {
-    id: "About Us",
+    id: 'About Us',
     children: [],
   },
   {
-    id: "My Account",
+    id: 'My Account',
     children: [
-      { id: "Addresses", children: [] },
-      { id: "Order History", children: [] },
+      { id: 'Addresses', children: [] },
+      { id: 'Order History', children: [] },
     ],
     collapsed: false,
   },
@@ -687,7 +622,7 @@ const dropAnimationConfig: DropAnimation = {
       },
     ];
   },
-  easing: "ease-out",
+  easing: 'ease-out',
   sideEffects({ active }) {
     active.node.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: defaultDropAnimation.duration,
@@ -721,39 +656,25 @@ function SortableTree({
   } | null>(null);
 
   const flattenedItems = useMemo(() => {
-    console.log("Recalculating flattenedItems with items:", items);
+    console.log('Recalculating flattenedItems with items:', items);
     const flattenedTree = flattenTree(items);
-    console.log("Flattened tree:", flattenedTree);
-    const collapsedItems = flattenedTree.reduce<UniqueIdentifier[]>(
-      (acc, { children, collapsed, id }) => {
-        const shouldCollapse = collapsed === true && children.length > 0;
-        console.log(
-          `Item ${id}: collapsed=${collapsed}, children.length=${children.length}, shouldCollapse=${shouldCollapse}`
-        );
-        return shouldCollapse ? [...acc, id] : acc;
-      },
-      []
-    );
-    console.log("Collapsed items:", collapsedItems);
+    console.log('Flattened tree:', flattenedTree);
+    const collapsedItems = flattenedTree.reduce<UniqueIdentifier[]>((acc, { children, collapsed, id }) => {
+      const shouldCollapse = collapsed === true && children.length > 0;
+      console.log(
+        `Item ${id}: collapsed=${collapsed}, children.length=${children.length}, shouldCollapse=${shouldCollapse}`
+      );
+      return shouldCollapse ? [...acc, id] : acc;
+    }, []);
+    console.log('Collapsed items:', collapsedItems);
 
-    const result = removeChildrenOf(
-      flattenedTree,
-      activeId != null ? [activeId, ...collapsedItems] : collapsedItems
-    );
-    console.log("Final flattened items:", result);
+    const result = removeChildrenOf(flattenedTree, activeId != null ? [activeId, ...collapsedItems] : collapsedItems);
+    console.log('Final flattened items:', result);
     return result;
   }, [activeId, items]);
 
   const projected =
-    activeId && overId
-      ? getProjection(
-          flattenedItems,
-          activeId,
-          overId,
-          offsetLeft,
-          indentationWidth
-        )
-      : null;
+    activeId && overId ? getProjection(flattenedItems, activeId, overId, offsetLeft, indentationWidth) : null;
 
   const sensorContext: SensorContext = useRef({
     items: flattenedItems,
@@ -771,14 +692,9 @@ function SortableTree({
     })
   );
 
-  const sortedIds = useMemo(
-    () => flattenedItems.map(({ id }) => id),
-    [flattenedItems]
-  );
+  const sortedIds = useMemo(() => flattenedItems.map(({ id }) => id), [flattenedItems]);
 
-  const activeItem = activeId
-    ? flattenedItems.find(({ id }) => id === activeId)
-    : null;
+  const activeItem = activeId ? flattenedItems.find(({ id }) => id === activeId) : null;
 
   useEffect(() => {
     sensorContext.current = {
@@ -792,13 +708,13 @@ function SortableTree({
       return `Picked up ${active.id}.`;
     },
     onDragMove({ active, over }) {
-      return getMovementAnnouncement("onDragMove", active.id, over?.id);
+      return getMovementAnnouncement('onDragMove', active.id, over?.id);
     },
     onDragOver({ active, over }) {
-      return getMovementAnnouncement("onDragOver", active.id, over?.id);
+      return getMovementAnnouncement('onDragOver', active.id, over?.id);
     },
     onDragEnd({ active, over }) {
-      return getMovementAnnouncement("onDragEnd", active.id, over?.id);
+      return getMovementAnnouncement('onDragEnd', active.id, over?.id);
     },
     onDragCancel({ active }) {
       return `Moving was cancelled. ${active.id} was dropped in its original position.`;
@@ -835,10 +751,7 @@ function SortableTree({
           );
         })}
         {createPortal(
-          <DragOverlay
-            dropAnimation={dropAnimationConfig}
-            modifiers={indicator ? [adjustTranslate] : undefined}
-          >
+          <DragOverlay dropAnimation={dropAnimationConfig} modifiers={indicator ? [adjustTranslate] : undefined}>
             {activeId && activeItem ? (
               <SortableTreeItem
                 id={activeId}
@@ -869,7 +782,7 @@ function SortableTree({
       });
     }
 
-    document.body.style.setProperty("cursor", "grabbing");
+    document.body.style.setProperty('cursor', 'grabbing');
   }
 
   function handleDragMove({ delta }: DragMoveEvent) {
@@ -885,9 +798,7 @@ function SortableTree({
 
     if (projected && over) {
       const { depth, parentId } = projected;
-      const clonedItems: FlattenedItem[] = JSON.parse(
-        JSON.stringify(flattenTree(items))
-      );
+      const clonedItems: FlattenedItem[] = JSON.parse(JSON.stringify(flattenTree(items)));
       const overIndex = clonedItems.findIndex(({ id }) => id === over.id);
       const activeIndex = clonedItems.findIndex(({ id }) => id === active.id);
       const activeTreeItem = clonedItems[activeIndex];
@@ -911,7 +822,7 @@ function SortableTree({
     setOffsetLeft(0);
     setCurrentPosition(null);
 
-    document.body.style.setProperty("cursor", "");
+    document.body.style.setProperty('cursor', '');
   }
 
   function handleRemove(id: UniqueIdentifier) {
@@ -919,37 +830,22 @@ function SortableTree({
   }
 
   function handleCollapse(id: UniqueIdentifier) {
-    console.log("handleCollapse called with id:", id);
+    console.log('handleCollapse called with id:', id);
     setItems((items) => {
-      console.log("Current items before collapse:", items);
-      const newItems = setProperty(items, id, "collapsed", (value) => {
-        console.log(
-          "Setting collapsed for id:",
-          id,
-          "from",
-          value,
-          "to",
-          !value
-        );
+      console.log('Current items before collapse:', items);
+      const newItems = setProperty(items, id, 'collapsed', (value) => {
+        console.log('Setting collapsed for id:', id, 'from', value, 'to', !value);
         return !value;
       });
-      console.log("New items after collapse:", newItems);
+      console.log('New items after collapse:', newItems);
       return newItems;
     });
   }
 
-  function getMovementAnnouncement(
-    eventName: string,
-    activeId: UniqueIdentifier,
-    overId?: UniqueIdentifier
-  ) {
+  function getMovementAnnouncement(eventName: string, activeId: UniqueIdentifier, overId?: UniqueIdentifier) {
     if (overId && projected) {
-      if (eventName !== "onDragEnd") {
-        if (
-          currentPosition &&
-          projected.parentId === currentPosition.parentId &&
-          overId === currentPosition.overId
-        ) {
+      if (eventName !== 'onDragEnd') {
+        if (currentPosition && projected.parentId === currentPosition.parentId && overId === currentPosition.overId) {
           return;
         } else {
           setCurrentPosition({
@@ -958,10 +854,7 @@ function SortableTree({
           });
         }
       }
-
-      const clonedItems: FlattenedItem[] = JSON.parse(
-        JSON.stringify(flattenTree(items))
-      );
+      const clonedItems: FlattenedItem[] = JSON.parse(JSON.stringify(flattenTree(items)));
       const overIndex = clonedItems.findIndex(({ id }) => id === overId);
       const activeIndex = clonedItems.findIndex(({ id }) => id === activeId);
       const sortedItems = arrayMove(clonedItems, activeIndex, overIndex);
@@ -969,8 +862,8 @@ function SortableTree({
       const previousItem = sortedItems[overIndex - 1];
 
       let announcement;
-      const movedVerb = eventName === "onDragEnd" ? "dropped" : "moved";
-      const nestedVerb = eventName === "onDragEnd" ? "dropped" : "nested";
+      const movedVerb = eventName === 'onDragEnd' ? 'dropped' : 'moved';
+      const nestedVerb = eventName === 'onDragEnd' ? 'dropped' : 'nested';
 
       if (!previousItem) {
         const nextItem = sortedItems[overIndex + 1];
@@ -1009,9 +902,7 @@ const adjustTranslate: Modifier = ({ transform }) => {
 const page = () => {
   return (
     <div className="max-w-[600px] p-[10px] mx-auto mt-[10%]">
-      <h1 className="text-2xl font-bold mb-6 text-center">
-        Collapsible Tree Demo
-      </h1>
+      <h1 className="text-2xl font-bold mb-6 text-center">Collapsible Tree Demo</h1>
       <p className="text-gray-600 mb-6 text-center">
         Drag items to reorder, click the arrow to collapse/expand sections
       </p>

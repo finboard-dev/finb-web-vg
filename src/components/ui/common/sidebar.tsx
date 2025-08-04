@@ -12,7 +12,7 @@ import {
   selectHasChatFeature,
   selectHasComponentsFeature,
 } from '@/lib/store/slices/userSlice';
-import { FeatureIds, FeatureDisplayNames, FeatureRoutes } from '@/constants/features';
+import { FeatureIds, FeatureRoutes } from '@/constants/features';
 import UserIconLogo from '@/../public/images/icons/sidebarIcons/user.svg';
 import DashboardIconLogo from '@/../public/images/icons/sidebarIcons/dashboard.svg';
 import ConsolidationIconLogo from '@/../public/images/icons/sidebarIcons/consolidation.svg';
@@ -20,49 +20,11 @@ import ReportsIconLogo from '@/../public/images/icons/sidebarIcons/reports.svg';
 import FinChatIconLogo from '@/../public/images/icons/sidebarIcons/chat.svg';
 import ComponentsIconLogo from '@/../public/images/icons/sidebarIcons/components.svg';
 import Image from 'next/image';
+import { useConsolidationLabel } from '@/hooks/useMultiEntity';
 
 const UserIcon = () => {
   return <Image src={UserIconLogo} alt="User" width={16} height={16} />;
 };
-
-const navigationItems = [
-  {
-    id: 'home',
-    label: 'Home',
-    icon: <Home className="w-4 h-4" />,
-    href: '/',
-  },
-  {
-    id: FeatureIds.DASHBOARD,
-    label: FeatureDisplayNames[FeatureIds.DASHBOARD],
-    icon: <Image src={DashboardIconLogo} alt="Dashboard" width={16} height={16} />,
-    href: FeatureRoutes[FeatureIds.DASHBOARD],
-  },
-  {
-    id: FeatureIds.FINB_AGENT,
-    label: FeatureDisplayNames[FeatureIds.FINB_AGENT],
-    icon: <Image src={FinChatIconLogo} alt="Fin Chat" width={16} height={16} />,
-    href: FeatureRoutes[FeatureIds.FINB_AGENT],
-  },
-  {
-    id: FeatureIds.COMPONENTS,
-    label: FeatureDisplayNames[FeatureIds.COMPONENTS],
-    icon: <Image src={ComponentsIconLogo} alt="Components" width={16} height={16} />,
-    href: FeatureRoutes[FeatureIds.COMPONENTS],
-  },
-  {
-    id: FeatureIds.REPORTING,
-    label: FeatureDisplayNames[FeatureIds.REPORTING],
-    icon: <Image src={ReportsIconLogo} alt="Reports" width={16} height={16} />,
-    href: FeatureRoutes[FeatureIds.REPORTING],
-  },
-  {
-    id: FeatureIds.CONSOLIDATION,
-    label: FeatureDisplayNames[FeatureIds.CONSOLIDATION],
-    icon: <Image src={ConsolidationIconLogo} alt="Mapping" width={16} height={16} />,
-    href: FeatureRoutes[FeatureIds.CONSOLIDATION],
-  },
-];
 
 // Reusable Navigation Button Component
 interface NavButtonProps {
@@ -82,7 +44,7 @@ interface NavButtonProps {
 }
 
 const buttonBase =
-  'flex items-center hover:bg-gray-100 gap-2 px-3 py-2 rounded-md transition-colors duration-150 w-full text-sm justify-start focus:outline-none focus:ring-2 text-primary focus:ring-offset-2';
+  'flex items-center hover:bg-gray-100 gap-2 px-3 py-2 rounded-md transition-colors duration-150 w-full text-sm justify-start focus:outline-none text-primary';
 
 const footerItems = [
   {
@@ -157,12 +119,15 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
   const pathname = usePathname();
   const { toggleComponentState } = useUrlParams();
 
-  // Get feature flags from Redux
+  // Get feature flags from Redux - ALWAYS call these hooks in the same order
   const hasConsolidationFeature = useSelector(selectHasConsolidationFeature);
   const hasReportingFeature = useSelector(selectHasReportingFeature);
   const hasDashboardFeature = useSelector(selectHasDashboardFeature);
   const hasChatFeature = useSelector(selectHasChatFeature);
   const hasComponentsFeature = useSelector(selectHasComponentsFeature);
+
+  // Get current consolidation label dynamically - ALWAYS call this hook
+  const consolidationLabel = useConsolidationLabel();
 
   // Function to check if a navigation item is active
   const isActiveItem = (href: string) => {
@@ -186,6 +151,46 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
     }
     return pathname === href;
   };
+
+  // Dynamic navigation items that re-evaluate when company changes
+  const navigationItems = [
+    {
+      id: 'home',
+      label: 'Home',
+      icon: <Home className="w-4 h-4" />,
+      href: '/',
+    },
+    {
+      id: FeatureIds.DASHBOARD,
+      label: 'Dashboard',
+      icon: <Image src={DashboardIconLogo} alt="Dashboard" width={16} height={16} />,
+      href: FeatureRoutes[FeatureIds.DASHBOARD],
+    },
+    {
+      id: FeatureIds.FINB_AGENT,
+      label: 'Fin Chat',
+      icon: <Image src={FinChatIconLogo} alt="Fin Chat" width={16} height={16} />,
+      href: FeatureRoutes[FeatureIds.FINB_AGENT],
+    },
+    {
+      id: FeatureIds.COMPONENTS,
+      label: 'Components',
+      icon: <Image src={ComponentsIconLogo} alt="Components" width={16} height={16} />,
+      href: FeatureRoutes[FeatureIds.COMPONENTS],
+    },
+    {
+      id: FeatureIds.REPORTING,
+      label: 'Reports',
+      icon: <Image src={ReportsIconLogo} alt="Reports" width={16} height={16} />,
+      href: FeatureRoutes[FeatureIds.REPORTING],
+    },
+    {
+      id: FeatureIds.CONSOLIDATION,
+      label: consolidationLabel,
+      icon: <Image src={ConsolidationIconLogo} alt="Mapping" width={16} height={16} />,
+      href: FeatureRoutes[FeatureIds.CONSOLIDATION],
+    },
+  ];
 
   return (
     <aside
