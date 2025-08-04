@@ -220,7 +220,7 @@ const Home: FC = () => {
         isCollapsed={isSidebarCollapsed}
         onClickSettings={() => {
           console.log('clicked settings');
-          navigateToChatSettings('data-connections');
+          navigateToChatSettings('users-roles');
         }}
       />
       <div className="flex flex-1 w-full h-full flex-col" style={{ minWidth: 0 }}>
