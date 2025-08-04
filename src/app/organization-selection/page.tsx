@@ -10,7 +10,7 @@ import {
   selectRedirectTo,
   updateOrganizationName,
 } from '@/lib/store/slices/userSlice';
-import { Plus, ArrowLeft, Loader2 } from 'lucide-react';
+import { Plus, ArrowLeft, Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -686,32 +686,32 @@ const OrganizationSelectionPage = () => {
                 ) : (
                   <div className="grid grid-cols-1 gap-3 max-h-80 overflow-y-auto">
                     {user.organizations?.map((org) => (
-                      <div
+                      <button
                         key={org.organization.id}
-                        className={`relative flex cursor-pointer items-center gap-3 rounded-md border ${
-                          selectedOrgId === org.organization.id
-                            ? 'border-[#4CAF50] ring-1 ring-[#4CAF50]/20'
-                            : 'border-gray-200 hover:border-gray-300'
-                        } p-4`}
                         onClick={() => handleOrganizationSelect(org.organization.id)}
+                        className="p-3 rounded-xl border border-[#EFF1F5] bg-white text-primary text-left w-full"
                       >
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="font-medium">{org.organization.name}</p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1 text-left">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-medium">{org.organization.name}</p>
+                            </div>
+                            <p className="text-sm text-gray-500">Role: {org.role.name}</p>
+                            <p
+                              className={`text-sm ${
+                                org.organization.status === 'ACTIVE' ? 'text-[#007AFF]' : 'text-sec'
+                              }`}
+                            >
+                              {org.organization.status}
+                            </p>
                           </div>
-                          <p className="text-sm text-gray-500">Role: {org.role.name}</p>
-                          <p
-                            className={`text-sm ${
-                              org.organization.status === 'ACTIVE' ? 'text-[#4CAF50]' : 'text-red-500'
-                            }`}
-                          >
-                            {org.organization.status}
-                          </p>
+                          {selectedOrgId === org.organization.id && (
+                            <div className="w-4 h-4 bg-white rounded-full border border-[#007AFF] flex items-center justify-center">
+                              <Check className="w-3 h-3 text-[#007AFF]" />
+                            </div>
+                          )}
                         </div>
-                        {selectedOrgId === org.organization.id && (
-                          <div className="absolute right-2 top-2 h-3 w-3 rounded-full bg-[#4CAF50]"></div>
-                        )}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
