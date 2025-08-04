@@ -16,7 +16,7 @@ export interface SSOResponse {
 class QuickbooksService {
   async ssoLogin(authCode: string, realmId: string | null): Promise<SSOResponse> {
     try {
-      const endpoint = realmId ? '/qb/add_app' : '/auth/login';
+      const endpoint = '/auth/login';
       const response = await fetcher.post(endpoint, {
         source: "QuickBooks",
         metadata: {

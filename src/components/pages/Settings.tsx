@@ -53,7 +53,7 @@ interface DataSource {
 
 // Add enum for roles
 const USER_ROLES = {
-  ADMIN: 'ADMIN',
+  ADMIN: 'FULL ADMIN',
   MEMBER: 'MEMBER',
 };
 
@@ -163,10 +163,19 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     // Handle both old settings-section and new section parameters
     const activeSection = section || sectionFromUrl;
 
-    if (activeSection && ['data-connections', 'profile', 'users-roles', 'organization'].includes(activeSection)) {
-      dispatch(setActiveSettingsSection(activeSection as any));
-      // Ensure we're in settings view when settings-section parameter is present
-      dispatch(setMainContent('settings'));
+    if (activeSection) {
+      if (['users-roles', 'organization'].includes(activeSection)) {
+        dispatch(setActiveSettingsSection(activeSection as any));
+        // Ensure we're in settings view when settings-section parameter is present
+        dispatch(setMainContent('settings'));
+        setError(null); // Clear any previous error
+      } else {
+        // Invalid section parameter
+        setError(
+          `Invalid section: "${activeSection}". Available sections are: data-connections, profile, users-roles, organization`
+        );
+        dispatch(setMainContent('settings'));
+      }
     }
   }, [dispatch, searchParams]);
 
@@ -274,155 +283,155 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
       ? dataSources || []
       : (dataSources || []).filter((source: any) => source.status.toLowerCase() === activeTab.toLowerCase());
 
-  const renderDataConnections = () => (
-    <Card className="border-gray-200 w-full">
-      <div className={'w-full flex justify-between items-center px-6'}>
-        <div>
-          <div className="text-xl font-semibold">Data Source</div>
-          <div className="text-gray-500">Manage your QuickBooks and other data connections</div>
-        </div>
-        <button className={'min-w-fit'} onClick={() => handleConnect('')} disabled={isConnecting}>
-          <Image
-            src={connectToQuickBooksMed || '/placeholder.svg'}
-            className="w-full h-full"
-            alt="Connect to QuickBooks"
-            onMouseEnter={(e) => (e.currentTarget.src = connectToQuickBooksHoverMed.src)}
-            onMouseLeave={(e) => (e.currentTarget.src = connectToQuickBooksMed.src)}
-          />
-        </button>
-      </div>
-      <CardContent>
-        <div className="flex items-center justify-between mb-7">
-          {/*<Tabs value={activeTab} onValueChange={setActiveTab}>*/}
-          {/*    <TabsList className="flex space-x-2 rounded-md bg-gray-100 p-1">*/}
-          {/*        <TabsTrigger*/}
-          {/*            value="all"*/}
-          {/*            className={`rounded-md px-4 py-1 text-sm ${activeTab === "all" ? "bg-white shadow-sm" : ""}`}*/}
-          {/*        >*/}
-          {/*            All*/}
-          {/*        </TabsTrigger>*/}
-          {/*        <TabsTrigger*/}
-          {/*            value="connected"*/}
-          {/*            className={`rounded-md px-4 py-1 text-sm ${activeTab === "connected" ? "bg-white shadow-sm" : ""}`}*/}
-          {/*        >*/}
-          {/*            Connected*/}
-          {/*        </TabsTrigger>*/}
-          {/*        <TabsTrigger*/}
-          {/*            value="disconnected"*/}
-          {/*            className={`rounded-md px-4 py-1 text-sm ${activeTab === "disconnected" ? "bg-white shadow-sm" : ""}`}*/}
-          {/*        >*/}
-          {/*            Disconnected*/}
-          {/*        </TabsTrigger>*/}
-          {/*        <TabsTrigger*/}
-          {/*            value="expired"*/}
-          {/*            className={`rounded-md px-4 py-1 text-sm ${activeTab === "expired" ? "bg-white shadow-sm" : ""}`}*/}
-          {/*        >*/}
-          {/*            Expired*/}
-          {/*        </TabsTrigger>*/}
-          {/*    </TabsList>*/}
-          {/*</Tabs>*/}
-        </div>
+  // const renderDataConnections = () => (
+  //   <Card className="border-gray-200 w-full">
+  //     <div className={'w-full flex justify-between items-center px-6'}>
+  //       <div>
+  //         <div className="text-xl font-semibold">Data Source</div>
+  //         <div className="text-gray-500">Manage your QuickBooks and other data connections</div>
+  //       </div>
+  //       <button className={'min-w-fit'} onClick={() => handleConnect('')} disabled={isConnecting}>
+  //         <Image
+  //           src={connectToQuickBooksMed || '/placeholder.svg'}
+  //           className="w-full h-full"
+  //           alt="Connect to QuickBooks"
+  //           onMouseEnter={(e) => (e.currentTarget.src = connectToQuickBooksHoverMed.src)}
+  //           onMouseLeave={(e) => (e.currentTarget.src = connectToQuickBooksMed.src)}
+  //         />
+  //       </button>
+  //     </div>
+  //     <CardContent>
+  //       <div className="flex items-center justify-between mb-7">
+  //         {/*<Tabs value={activeTab} onValueChange={setActiveTab}>*/}
+  //         {/*    <TabsList className="flex space-x-2 rounded-md bg-gray-100 p-1">*/}
+  //         {/*        <TabsTrigger*/}
+  //         {/*            value="all"*/}
+  //         {/*            className={`rounded-md px-4 py-1 text-sm ${activeTab === "all" ? "bg-white shadow-sm" : ""}`}*/}
+  //         {/*        >*/}
+  //         {/*            All*/}
+  //         {/*        </TabsTrigger>*/}
+  //         {/*        <TabsTrigger*/}
+  //         {/*            value="connected"*/}
+  //         {/*            className={`rounded-md px-4 py-1 text-sm ${activeTab === "connected" ? "bg-white shadow-sm" : ""}`}*/}
+  //         {/*        >*/}
+  //         {/*            Connected*/}
+  //         {/*        </TabsTrigger>*/}
+  //         {/*        <TabsTrigger*/}
+  //         {/*            value="disconnected"*/}
+  //         {/*            className={`rounded-md px-4 py-1 text-sm ${activeTab === "disconnected" ? "bg-white shadow-sm" : ""}`}*/}
+  //         {/*        >*/}
+  //         {/*            Disconnected*/}
+  //         {/*        </TabsTrigger>*/}
+  //         {/*        <TabsTrigger*/}
+  //         {/*            value="expired"*/}
+  //         {/*            className={`rounded-md px-4 py-1 text-sm ${activeTab === "expired" ? "bg-white shadow-sm" : ""}`}*/}
+  //         {/*        >*/}
+  //         {/*            Expired*/}
+  //         {/*        </TabsTrigger>*/}
+  //         {/*    </TabsList>*/}
+  //         {/*</Tabs>*/}
+  //       </div>
 
-        {isLoadingConnections ? (
-          <div className="flex justify-center items-center h-64">
-            <span className="text-lg text-gray-600">Loading...</span>
-          </div>
-        ) : isConnecting ? (
-          <div className="flex justify-center items-center h-64">
-            <span className="text-lg text-gray-600">Connecting...</span>
-          </div>
-        ) : connectionsError ? (
-          <div className="text-center py-8">
-            <p className="text-red-600">Failed to load data sources. Please try again.</p>
-            <Button variant="outline" onClick={() => refetchConnections()} className="mt-4">
-              Try Again
-            </Button>
-          </div>
-        ) : filteredSources.length === 0 ? (
-          <div className="text-center py-8">
-            <p className="text-gray-500">No data sources found.</p>
-            <button onClick={() => handleConnect('')} disabled={isConnecting} className="mt-4">
-              <Image
-                src={connectToQuickBooksMed || '/placeholder.svg'}
-                alt="Connect to QuickBooks"
-                onMouseEnter={(e) => (e.currentTarget.src = connectToQuickBooksHoverMed.src)}
-                onMouseLeave={(e) => (e.currentTarget.src = connectToQuickBooksMed.src)}
-              />
-            </button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto max-h-72 rounded-md border border-gray-200">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-gray-50 text-left text-sm font-medium text-gray-500 border-b border-gray-200">
-                  <TableHead className="px-4 py-3">Name</TableHead>
-                  <TableHead className="px-4 py-3">Source</TableHead>
-                  <TableHead className="px-4 py-3">Status</TableHead>
-                  <TableHead className="px-4 py-3">Last Updated</TableHead>
-                  <TableHead className="px-4 py-3">ID</TableHead>
-                  <TableHead className="px-4 py-3">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSources.map((source: any) => (
-                  <TableRow key={source.id} className="border-b border-gray-300 text-sm">
-                    <TableCell className="px-4 py-3">{source.name}</TableCell>
-                    <TableCell className="px-4 py-3">
-                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                        {source.type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <Badge variant="outline" className={`flex items-center ${getStatusColor(source.status)}`}>
-                        {getStatusIcon(source.status)}
-                        {source.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="px-4 py-3">{formatDate(source.lastRefreshedAt)}</TableCell>
-                    <TableCell className="px-4 py-3">{source.id.substring(0, 8)}...</TableCell>
-                    <TableCell className="px-4 py-3">
-                      {source.status === 'ACTIVE' && (
-                        <button
-                          className="text-red-600 cursor-pointer hover:text-red-800 underline-offset-1"
-                          onClick={() => handleDisconnect(source.id)}
-                          disabled={isConnecting || disconnectingConnectionId === source.id}
-                        >
-                          {disconnectingConnectionId === source.id ? (
-                            <div className="flex items-center gap-2">
-                              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-red-600"></div>
-                              Disconnecting...
-                            </div>
-                          ) : (
-                            'Disconnect'
-                          )}
-                        </button>
-                      )}
-                      {source.status === 'INACTIVE' && (
-                        <button onClick={() => handleConnect(source.id)} disabled={isConnecting}>
-                          <Image
-                            src={connectToQuickbooksSmall || '/placeholder.svg'}
-                            alt={'Connect to QuickBooks'}
-                            onMouseEnter={(e) => {
-                              const img = e.currentTarget;
-                              img.src = connectToQuickBooksHoverSmall.src;
-                            }}
-                            onMouseLeave={(e) => {
-                              const img = e.currentTarget;
-                              img.src = connectToQuickbooksSmall.src;
-                            }}
-                          />
-                        </button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
+  //       {isLoadingConnections ? (
+  //         <div className="flex justify-center items-center h-64">
+  //           <span className="text-lg text-gray-600">Loading...</span>
+  //         </div>
+  //       ) : isConnecting ? (
+  //         <div className="flex justify-center items-center h-64">
+  //           <span className="text-lg text-gray-600">Connecting...</span>
+  //         </div>
+  //       ) : connectionsError ? (
+  //         <div className="text-center py-8">
+  //           <p className="text-red-600">Failed to load data sources. Please try again.</p>
+  //           <Button variant="outline" onClick={() => refetchConnections()} className="mt-4">
+  //             Try Again
+  //           </Button>
+  //         </div>
+  //       ) : filteredSources.length === 0 ? (
+  //         <div className="text-center py-8">
+  //           <p className="text-gray-500">No data sources found.</p>
+  //           <button onClick={() => handleConnect('')} disabled={isConnecting} className="mt-4">
+  //             <Image
+  //               src={connectToQuickBooksMed || '/placeholder.svg'}
+  //               alt="Connect to QuickBooks"
+  //               onMouseEnter={(e) => (e.currentTarget.src = connectToQuickBooksHoverMed.src)}
+  //               onMouseLeave={(e) => (e.currentTarget.src = connectToQuickBooksMed.src)}
+  //             />
+  //           </button>
+  //         </div>
+  //       ) : (
+  //         <div className="overflow-x-auto max-h-72 rounded-md border border-gray-200">
+  //           <Table>
+  //             <TableHeader>
+  //               <TableRow className="bg-gray-50 text-left text-sm font-medium text-gray-500 border-b border-gray-200">
+  //                 <TableHead className="px-4 py-3">Name</TableHead>
+  //                 <TableHead className="px-4 py-3">Source</TableHead>
+  //                 <TableHead className="px-4 py-3">Status</TableHead>
+  //                 <TableHead className="px-4 py-3">Last Updated</TableHead>
+  //                 <TableHead className="px-4 py-3">ID</TableHead>
+  //                 <TableHead className="px-4 py-3">Action</TableHead>
+  //               </TableRow>
+  //             </TableHeader>
+  //             <TableBody>
+  //               {filteredSources.map((source: any) => (
+  //                 <TableRow key={source.id} className="border-b border-gray-300 text-sm">
+  //                   <TableCell className="px-4 py-3">{source.name}</TableCell>
+  //                   <TableCell className="px-4 py-3">
+  //                     <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+  //                       {source.type}
+  //                     </Badge>
+  //                   </TableCell>
+  //                   <TableCell className="px-4 py-3">
+  //                     <Badge variant="outline" className={`flex items-center ${getStatusColor(source.status)}`}>
+  //                       {getStatusIcon(source.status)}
+  //                       {source.status}
+  //                     </Badge>
+  //                   </TableCell>
+  //                   <TableCell className="px-4 py-3">{formatDate(source.lastRefreshedAt)}</TableCell>
+  //                   <TableCell className="px-4 py-3">{source.id.substring(0, 8)}...</TableCell>
+  //                   <TableCell className="px-4 py-3">
+  //                     {source.status === 'ACTIVE' && (
+  //                       <button
+  //                         className="text-red-600 cursor-pointer hover:text-red-800 underline-offset-1"
+  //                         onClick={() => handleDisconnect(source.id)}
+  //                         disabled={isConnecting || disconnectingConnectionId === source.id}
+  //                       >
+  //                         {disconnectingConnectionId === source.id ? (
+  //                           <div className="flex items-center gap-2">
+  //                             <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-red-600"></div>
+  //                             Disconnecting...
+  //                           </div>
+  //                         ) : (
+  //                           'Disconnect'
+  //                         )}
+  //                       </button>
+  //                     )}
+  //                     {source.status === 'INACTIVE' && (
+  //                       <button onClick={() => handleConnect(source.id)} disabled={isConnecting}>
+  //                         <Image
+  //                           src={connectToQuickbooksSmall || '/placeholder.svg'}
+  //                           alt={'Connect to QuickBooks'}
+  //                           onMouseEnter={(e) => {
+  //                             const img = e.currentTarget;
+  //                             img.src = connectToQuickBooksHoverSmall.src;
+  //                           }}
+  //                           onMouseLeave={(e) => {
+  //                             const img = e.currentTarget;
+  //                             img.src = connectToQuickbooksSmall.src;
+  //                           }}
+  //                         />
+  //                       </button>
+  //                     )}
+  //                   </TableCell>
+  //                 </TableRow>
+  //               ))}
+  //             </TableBody>
+  //           </Table>
+  //         </div>
+  //       )}
+  //     </CardContent>
+  //   </Card>
+  // );
 
   // const renderProfile = () => {
   //   const userData = store.getState().user.user;
@@ -665,6 +674,61 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     </Card>
   );
 
+  const renderInvalidSection = () => (
+    <Card className="shadow-lg border-gray-200 w-full">
+      <CardHeader>
+        <CardTitle className="text-xl font-semibold text-gray-900">Invalid Section</CardTitle>
+        <CardDescription className="text-gray-500">The requested settings section could not be found</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <div className="flex items-start">
+              <XCircle className="h-5 w-5 text-gray-600 mt-0.5 mr-3 flex-shrink-0" />
+              <div className="flex-1">
+                <h3 className="text-sm font-medium text-gray-900">Section Not Found</h3>
+                <p className="text-sm text-gray-700 mt-1">{error}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <div className="flex items-start">
+              <ShieldCheck className="h-5 w-5 text-gray-600 mt-0.5 mr-3 flex-shrink-0" />
+              <div className="flex-1">
+                <h3 className="text-sm font-medium text-gray-900">Available Sections</h3>
+                <div className="mt-2 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">Users & Roles</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSectionChange('users-roles')}
+                      className="text-gray-700 border-gray-300 hover:bg-gray-50"
+                    >
+                      Go to Users & Roles
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-700">Organization</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSectionChange('organization')}
+                      className="text-gray-700 border-gray-300 hover:bg-gray-50"
+                    >
+                      Go to Organization
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   const renderUsersRoles = () => {
     const filteredOrgUsers = (orgUsers || []).filter((user: any) => {
       const term = searchTerm.trim().toLowerCase();
@@ -867,16 +931,20 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                           </TableCell>
                           {isSuperAdmin && (
                             <TableCell className="px-6 py-4">
-                              <button
-                                className="text-gray-400 hover:text-red-600 bg-transparent border-none transition-colors duration-200"
-                                onClick={() => {
-                                  setUserToDelete(user);
-                                  setShowDeleteDialog(true);
-                                }}
-                                title="Delete user"
-                              >
-                                <Trash2Icon className="h-4 w-4" />
-                              </button>
+                              {user.roleId === 'SUPER_ADMIN' ? (
+                                <span className="text-gray-400">--</span>
+                              ) : (
+                                <button
+                                  className="text-gray-400 hover:text-red-600 bg-transparent border-none transition-colors duration-200"
+                                  onClick={() => {
+                                    setUserToDelete(user);
+                                    setShowDeleteDialog(true);
+                                  }}
+                                  title="Delete user"
+                                >
+                                  <Trash2Icon className="h-4 w-4" />
+                                </button>
+                              )}
                             </TableCell>
                           )}
                         </TableRow>
@@ -1073,8 +1141,11 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                             }}
                             className="px-3 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
                           >
-                            <div className="text-sm font-medium text-gray-900">ADMIN</div>
-                            <div className="text-xs text-gray-500 mt-0.5">Full access to all features and settings</div>
+                            <div className="text-sm font-medium text-gray-900">{USER_ROLES.ADMIN}</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                              Can do everything what SUPER ADMIN can do except managing users in Organization(ADD and
+                              DELETE)
+                            </div>
                           </div>
                           <div
                             onClick={() => {
@@ -1083,9 +1154,10 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                             }}
                             className="px-3 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
                           >
-                            <div className="text-sm font-medium text-gray-900">MEMBER</div>
+                            <div className="text-sm font-medium text-gray-900">{USER_ROLES.MEMBER}</div>
                             <div className="text-xs text-gray-500 mt-0.5">
-                              Standard access with limited administrative features
+                              Can do everything what FULL ADMIN can do except Adding or Disconnecting QuickBooks
+                              Companies
                             </div>
                           </div>
                           {/* <div
@@ -1415,14 +1487,14 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
         <div className="min-w-fit text-wrap flex justify-end">
           <nav className="text-base items-start flex flex-col h-[calc(100vh-200px)] justify-between">
             <div className="space-y-3">
-              <button
+              {/* <button
                 onClick={() => handleSectionChange('data-connections')}
                 className={`block rounded-md px-3 py-2 font-medium ${
                   activeSection === 'data-connections' ? 'bg-gray-100' : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 Data Connections
-              </button>
+              </button> */}
               {/* <button
                 onClick={() => handleSectionChange('profile')}
                 className={`block rounded-md px-3 py-2 font-medium ${
@@ -1465,11 +1537,17 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
         {/* Settings Content */}
         <div className="overflow-x-auto w-full">
           <div className="min-w-lg:max-w-2xl w-full">
-            {activeSection === 'data-connections' && renderDataConnections()}
-            {/* {activeSection === 'profile' && renderProfile()} */}
-            {activeSection === 'users-roles' && renderUsersRoles()}
-            {activeSection === 'organization' && renderOrganization()}
-            {/*{activeSection === "logout" && renderLogout()}*/}
+            {error ? (
+              renderInvalidSection()
+            ) : (
+              <>
+                {/* {activeSection === 'data-connections' && renderDataConnections()} */}
+                {/* {activeSection === 'profile' && renderProfile()} */}
+                {activeSection === 'users-roles' && renderUsersRoles()}
+                {activeSection === 'organization' && renderOrganization()}
+                {/*{activeSection === "logout" && renderLogout()}*/}
+              </>
+            )}
           </div>
         </div>
       </div>

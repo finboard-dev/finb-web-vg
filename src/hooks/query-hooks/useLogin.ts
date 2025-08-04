@@ -7,6 +7,7 @@ import { setAuthCookies } from '@/lib/auth/tokenUtils';
 
 interface LoginParams {
   code: string;
+  realmId?: string;
 }
 
 interface LoginResponse {
@@ -55,7 +56,7 @@ export const useLogin = () => {
 
   return useMutation({
     mutationFn: async (params: LoginParams): Promise<LoginResponse> => {
-      const response = await quickbooksService.ssoLogin(params.code, null);
+      const response = await quickbooksService.ssoLogin(params.code, params.realmId || null);
       return response;
     },
     onSuccess: (response) => {

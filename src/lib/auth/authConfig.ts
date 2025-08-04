@@ -1,5 +1,5 @@
 export const AUTH_CONFIG = {
-  publicRoutes: ["/login", "/oauth2redirect", "/oauth2redirect/quickbooks", "/_next", "/favicon.ico"],
+  publicRoutes: ["/login", "/oauth2redirect", "/oauth2redirect/quickbooks", "/_next", "/favicon.ico", "/sso/quickbooks"],
 
   publicApiEndpoints: ["/auth/sso?provider=INTUIT"],
 

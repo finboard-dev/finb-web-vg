@@ -270,7 +270,8 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
       setIsConnecting(true);
       const redirectUrl = await addConnection();
       if (redirectUrl.redirectUrl) {
-        window.open(redirectUrl.redirectUrl, '_self');
+        window.open(redirectUrl.redirectUrl, '_blank');
+        setIsConnecting(false);
       } else {
         setIsConnecting(false);
         console.error('No redirect URL provided');

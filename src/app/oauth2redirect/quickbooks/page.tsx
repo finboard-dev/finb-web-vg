@@ -85,6 +85,7 @@ function CallbackHandler() {
   const [showDetails, setShowDetails] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const isUserLoggedInAlready = store.getState().user.token?.accessToken;
 
   const currentToken = useAppSelector((state) => state?.user?.token || null);
   const currentUser = useAppSelector((state) => state?.user?.user || null);
@@ -145,10 +146,14 @@ function CallbackHandler() {
     });
 
     if (params.state && params.code) {
-      if (params.realmId && params.realmId !== 'null') {
+      if (params.realmId && params.realmId !== 'null' && isUserLoggedInAlready) {
         handleAddCompany(params);
       } else {
-        handleLogin(params);
+        // Pass realmId to handleLogin if it exists in params
+        handleLogin({
+          code: params.code,
+          realmId: params.realmId && params.realmId !== 'null' ? params.realmId : undefined,
+        });
       }
     } else {
       setStatus('error');
@@ -204,7 +209,7 @@ function CallbackHandler() {
     }
   }, [status, currentToken, currentUser, selectedCompany]);
 
-  const handleLogin = async (params: { code: string }) => {
+  const handleLogin = async (params: { code: string; realmId?: string }) => {
     setStatus('loading');
     setMessage('Authenticating your credentials...');
     setCurrentStepIndex(0);
@@ -214,7 +219,7 @@ function CallbackHandler() {
       setProgress(50);
       setCurrentStepIndex(1);
 
-      // Use React Query mutation for login
+      // Use React Query mutation for login with realmId if available
       const result = await loginMutation.mutateAsync(params);
 
       setApiResponse(result);

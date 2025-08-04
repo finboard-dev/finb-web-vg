@@ -37,12 +37,13 @@ import { store } from '@/lib/store/store';
 import { FeatureIds, FeatureDescriptions, FeatureRoutes } from '@/constants/features';
 import { setPluginInstalledFalse } from '@/lib/store/slices/userSlice';
 import { useConsolidationLabel } from '@/hooks/useMultiEntity';
+import Navbar from '@/components/ui/common/navbar';
+import GlobalLoading from '@/components/ui/common/GlobalLoading';
 
 const HomeInactiveCompanyUI = () => {
   const [isConnecting, setIsConnecting] = useState(false);
   const dispatch = useAppDispatch();
-  const isSidebarOpen = useAppSelector((state) => selectIsComponentOpen(state, 'sidebar-chat'));
-  const isSidebarCollapsed = !isSidebarOpen;
+  const isSidebarCollapsed = useAppSelector((state) => state.ui.isSidebarCollapsed);
 
   // Initialize sidebar component if it doesn't exist
   useEffect(() => {
@@ -135,6 +136,24 @@ const Page = () => {
   const router = useRouter();
   const isGoogleSheetsInstalled = store.getState().user?.pluginInstalled || false;
   const [isPopupOpen, setIsPopupOpen] = useState(!isGoogleSheetsInstalled);
+  const dispatch = useAppDispatch();
+  const isSidebarCollapsed = useAppSelector((state) => state.ui.isSidebarCollapsed);
+
+  const handleSidebarCollapse = () => {
+    dispatch(toggleComponent({ id: 'sidebar-chat' }));
+  };
+
+  // Initialize sidebar component if it doesn't exist
+  useEffect(() => {
+    dispatch({
+      type: 'ui/initializeComponent',
+      payload: {
+        type: 'sidebar',
+        id: 'sidebar-chat',
+        isOpenFromUrl: true,
+      },
+    });
+  }, [dispatch]);
 
   useClickEventTracking();
 
@@ -153,6 +172,30 @@ const Page = () => {
 
   // Check if company is inactive
   const { isCompanyInactive, InactiveCompanyUI } = useInactiveCompany();
+
+  // Fetch company data - MUST be called before any early returns
+  const { isLoading: isCompanyDataLoading } = useCompanyData(selectedCompanyId);
+
+  // If no company is selected, show the inactive company UI
+  if (!selectedCompany) {
+    return <HomeInactiveCompanyUI />;
+  }
+
+  // If company is inactive, show the custom inactive company UI with sidebar but no navbar
+  if (isCompanyInactive) {
+    return <HomeInactiveCompanyUI />;
+  }
+
+  // Redirect to reports page when user reaches root route
+  useEffect(() => {
+    if (selectedCompany && !isCompanyInactive && !isCompanyDataLoading) {
+      router.replace('/reports');
+    }
+  }, [selectedCompany, isCompanyInactive, isCompanyDataLoading, router]);
+
+  const handleNavigation = (href: string) => {
+    router.push(href);
+  };
 
   // Dynamic step items that re-evaluate when company changes - ALWAYS define this after hooks
   const stepItems = [
@@ -218,144 +261,24 @@ const Page = () => {
     },
   ];
 
-  // If no company is selected, show the inactive company UI
-  if (!selectedCompany) {
-    return <HomeInactiveCompanyUI />;
-  }
-
-  // If company is inactive, show the custom inactive company UI with sidebar but no navbar
-  if (isCompanyInactive) {
-    return <HomeInactiveCompanyUI />;
-  }
-
-  // Fetch company data
-  const { isLoading: isCompanyDataLoading } = useCompanyData(selectedCompanyId);
-
-  const handleNavigation = (href: string) => {
-    router.push(href);
-  };
-
-  // Show loading shimmer while determining company status
-  if (isCompanyDataLoading) {
-    return (
-      <div className="flex h-screen">
-        <div className="flex-1 flex flex-col">
-          <main className="flex-1 overflow-auto bg-white p-6">
-            <div className="max-w-5xl z-50 mx-auto">
-              <div className="max-w-4xl mx-auto px-12">
-                {/* Loading shimmer for welcome section */}
-                <div className="text-center mb-12">
-                  <div className="flex justify-center mb-6">
-                    <div className="w-16 h-12 bg-gray-200 rounded-lg animate-pulse"></div>
-                  </div>
-                  <div className="h-8 bg-gray-200 rounded animate-pulse mb-4 mx-auto max-w-md"></div>
-                  <div className="h-4 bg-gray-200 rounded animate-pulse mx-auto max-w-2xl"></div>
-                </div>
-
-                {/* Loading shimmer for step cards */}
-                <div className="space-y-4 h-[calc(100vh-300px)] z-50 overflow-y-auto scroll-hidden">
-                  {[1, 2, 3, 4, 5].map((index) => (
-                    <div key={index} className="bg-gray-50 rounded-lg p-6 flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <div className="w-8 h-8 bg-gray-200 rounded-full animate-pulse"></div>
-                        <div>
-                          <div className="h-4 bg-gray-200 rounded animate-pulse w-32 mb-2"></div>
-                          <div className="h-3 bg-gray-200 rounded animate-pulse w-48"></div>
-                        </div>
-                      </div>
-                      <div className="w-12 h-12 bg-gray-200 rounded animate-pulse"></div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </main>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-screen">
-      <div className="flex-1 flex flex-col">
-        <main className="flex-1 overflow-auto bg-white p-6">
-          <div className="max-w-5xl z-50 mx-auto">
-            <div className="max-w-4xl mx-auto px-12">
-              {/* Logo and Welcome Section */}
-              <div className="text-center mb-12">
-                {/* Logo */}
-                <div className="flex justify-center mb-6">
-                  {/* <div className="w-16 h-12 bg-black rounded-lg flex items-center justify-center">
-                    <span className="text-white text-2xl font-bold">F</span>
-                  </div> */}
-                </div>
+    <div className="flex select-none h-screen bg-slate-100 overflow-hidden">
+      <Sidebar isCollapsed={isSidebarCollapsed} />
+      <div className="flex-1 flex flex-col overflow-x-hidden ml-0">
+        {/* Header */}
+        <Navbar
+          title={'Reports'}
+          isCollapsed={isSidebarCollapsed}
+          className="!h-[3.8rem]"
+          collpaseSidebar={handleSidebarCollapse}
+        />
 
-                {/* Welcome Title */}
-                <h1 className="text-[2.13rem] font-bold text-gray-900 mb-4">Welcome to FinBoard</h1>
-                <p className="text-gray-600 text-sm max-w-2xl mx-auto">
-                  Connect your data, generate insights with AI, and <br /> build custom financial dashboards
-                </p>
-              </div>
-
-              {/* Step Cards */}
-              <div className="space-y-4 h-[calc(100vh-300px)] z-50 overflow-y-auto scroll-hidden">
-                {stepItems
-                  .filter((item) => {
-                    // Filter based on feature flags - show items when feature is enabled
-                    if (item.id === FeatureIds.FINB_AGENT && !hasChatFeature) {
-                      return false;
-                    }
-                    if (item.id === FeatureIds.DASHBOARD && !hasDashboardFeature) {
-                      return false;
-                    }
-                    if (item.id === FeatureIds.COMPONENTS && !hasComponentsFeature) {
-                      return false;
-                    }
-                    if (item.id === FeatureIds.REPORTING && !hasReportingFeature) {
-                      return false;
-                    }
-                    if (item.id === FeatureIds.CONSOLIDATION && !hasConsolidationFeature) {
-                      return false;
-                    }
-                    return true;
-                  })
-                  .map((item, index) => (
-                    <div
-                      key={item.id}
-                      className="bg-gray-50 rounded-lg p-6 flex items-center justify-between cursor-pointer"
-                      onClick={() => handleNavigation(item.href)}
-                    >
-                      <div className="flex items-center space-x-4">
-                        <div className="flex items-center justify-center">{item.icon}</div>
-                        <div>
-                          <h3 className="text-base font-semibold text-gray-900">{item.label}</h3>
-                          <p className="text-gray-600 text-sm">{item.description}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center space-x-4">
-                        {/* <Button
-                        variant="outline"
-                        className="bg-white hover:bg-gray-50 border-gray-300 text-gray-700"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleNavigation(item.href);
-                        }}
-                      >
-                        Connect
-                      </Button> */}
-                        <span className="text-6xl font-light text-gray-200">{index + 1}</span>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          </div>
+        {/* Main Content */}
+        <main className="flex-1 overflow-auto flex items-center justify-center">
+          <GlobalLoading message="Redirecting to Reports..." />
         </main>
       </div>
-
-      {/* Google Sheets Popup */}
-      <GoogleSheetsPopup isOpen={isPopupOpen} onClose={() => setIsPopupOpen(false)} />
+      <CompanyModal />
     </div>
   );
 };

@@ -154,12 +154,12 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
 
   // Dynamic navigation items that re-evaluate when company changes
   const navigationItems = [
-    {
-      id: 'home',
-      label: 'Home',
-      icon: <Home className="w-4 h-4" />,
-      href: '/',
-    },
+    // {
+    //   id: 'home',
+    //   label: 'Home',
+    //   icon: <Home className="w-4 h-4" />,
+    //   href: '/',
+    // },
     {
       id: FeatureIds.DASHBOARD,
       label: 'Dashboard',
@@ -276,7 +276,7 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
             key={item.id}
             variant="link"
             isCollapsed={isCollapsed}
-            onClick={() => router.push('/settings?section=data-connections')}
+            onClick={() => router.push('/settings?section=users-roles')}
             isActive={pathname.includes('/settings')}
           >
             {item.label}

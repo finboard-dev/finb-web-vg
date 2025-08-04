@@ -21,6 +21,13 @@ const ChatSettingsPage = () => {
   const { navigateToContent } = useUrlParams();
   const section = searchParams.get('section');
 
+  useEffect(() => {
+    // If no section parameter is provided, redirect to users-roles section
+    if (!section) {
+      window.location.href = '/settings?section=users-roles';
+    }
+  }, [section]);
+
   // Use component-based sidebar state
   const isSidebarOpen = useAppSelector((state) => selectIsComponentOpen(state, 'sidebar-chat'));
   const isSidebarCollapsed = !isSidebarOpen;
@@ -48,7 +55,7 @@ const ChatSettingsPage = () => {
       dispatch(setActiveSettingsSection(section as any));
     } else {
       // Default to data-connections if no section specified
-      dispatch(setActiveSettingsSection('data-connections'));
+      dispatch(setActiveSettingsSection('users-roles'));
     }
 
     // Ensure we're in settings view

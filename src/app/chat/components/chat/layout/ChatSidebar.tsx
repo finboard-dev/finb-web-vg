@@ -293,7 +293,7 @@ const ChatSidebarClient = () => {
 
   const handleSettingsClick = () => {
     // Use the new navigateToChatSettings function to navigate to the chat settings page
-    navigateToChatSettings('data-connections');
+    navigateToChatSettings('users-roles');
   };
 
   return (

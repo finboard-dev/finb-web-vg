@@ -189,7 +189,7 @@ const CompanySelectionPage = () => {
                 console.log('Auto-selection: redirecting to original destination:', redirectTo);
                 router.push(redirectTo);
               } else {
-                router.push('/');
+                router.push('/reports');
               }
             } else {
               // Retry dispatch
@@ -200,7 +200,7 @@ const CompanySelectionPage = () => {
                   console.log('Auto-selection (retry): redirecting to original destination:', redirectTo);
                   router.push(redirectTo);
                 } else {
-                  router.push('/');
+                  router.push('/reports');
                 }
               }, 200);
             }
@@ -360,7 +360,7 @@ const CompanySelectionPage = () => {
             console.log('Company selected, redirecting to original destination:', redirectTo);
             router.push(redirectTo);
           } else {
-            router.push('/');
+            router.push('/reports');
           }
         } else {
           // Retry the dispatch
@@ -370,7 +370,7 @@ const CompanySelectionPage = () => {
               console.log('Company selected (retry), redirecting to original destination:', redirectTo);
               router.push(redirectTo);
             } else {
-              router.push('/');
+              router.push('/reports');
             }
           }, 200);
         }
