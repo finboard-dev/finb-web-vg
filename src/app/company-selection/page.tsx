@@ -20,6 +20,7 @@ import { getCurrentCompany, getAllCompany } from '@/lib/api/allCompany';
 import { useAllCompanies, useCurrentCompany } from '@/hooks/query-hooks/useCompany';
 import { store } from '@/lib/store/store';
 import { useQueryClient } from '@tanstack/react-query';
+import GlobalLoading from '@/components/ui/common/GlobalLoading';
 
 const CompanySelectionPage = () => {
   const router = useRouter();
@@ -32,9 +33,11 @@ const CompanySelectionPage = () => {
   const redirectTo = useAppSelector(selectRedirectTo);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isAutoConnecting, setIsAutoConnecting] = useState(false);
+  const [isAutoSelectionInProgress, setIsAutoSelectionInProgress] = useState(false);
   const [isAddingQuickBooks, setIsAddingQuickBooks] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const selectedCompany = useAppSelector((state) => state.user.selectedCompany);
+  const organisations = useAppSelector((state) => state.user.user?.organizations);
 
   // Check if Redux Persist has rehydrated
   const [isRehydrated, setIsRehydrated] = useState(false);
@@ -105,141 +108,123 @@ const CompanySelectionPage = () => {
     }
   }, [companiesData, isLoadingCompanies, dispatch, companies]);
 
-  // Check if already connected to prevent unnecessary auto-connection
-  const hasSingleCompany = companies.length === 1;
-  const isAlreadyConnected = selectedCompany && hasSingleCompany && selectedCompany.id === companies[0].id;
-
-  // Auto-connect when single company is auto-selected
+  // Auto-selection logic for single company
   useEffect(() => {
-    const hasSingleCompany = companies.length === 1;
+    const handleAutoSelection = async () => {
+      const hasSingleCompany = companies.length === 1;
 
-    // If already connected, redirect to home
-    if (isAlreadyConnected) {
-      setIsAutoConnecting(false);
-      router.push('/');
-      return;
-    }
+      // Only proceed if:
+      // 1. We have exactly one company
+      // 2. Companies are loaded
+      // 3. Redux is rehydrated
+      // 4. Organization is selected
+      // 5. Auto-selection is not already in progress
+      // 6. No company is already selected
+      if (
+        hasSingleCompany &&
+        !isLoadingCompanies &&
+        isRehydrated &&
+        selectedOrganization?.id &&
+        !isAutoSelectionInProgress &&
+        !selectedCompany
+      ) {
+        const singleCompany = companies[0];
+        console.log('Starting auto-selection for single company:', singleCompany.companyName);
 
-    // Only proceed if we have a single company and all conditions are met
-    if (hasSingleCompany && !isLoadingCompanies && !isAutoConnecting && isRehydrated && selectedOrganization?.id) {
-      const singleCompany = companies[0];
+        setIsAutoSelectionInProgress(true);
 
-      // Set selectedCompanyId if not already set
-      if (!selectedCompanyId) {
-        console.log('Auto-selecting company:', singleCompany.companyName);
-        setSelectedCompanyId(singleCompany.id);
-        return; // Exit and wait for next effect run
-      }
+        try {
+          // Call getCurrentCompany API
+          console.log('Calling getCurrentCompany for:', singleCompany.id);
+          const response = await getCurrentCompany(singleCompany.id);
+          const companyData = response?.data || response;
 
-      // Only proceed if selectedCompanyId matches the single company
-      if (selectedCompanyId === singleCompany.id) {
-        console.log('Starting auto-connection for:', singleCompany.companyName);
-        setIsAutoConnecting(true);
+          const mappedCompanyData = {
+            ...companyData,
+            name: companyData.companyName || companyData.name,
+            status: companyData.isActive ? 'ACTIVE' : 'INACTIVE',
+          };
 
-        // Call getCurrentCompany immediately
-        const connectToCompany = async () => {
-          try {
-            console.log('Calling getCurrentCompany for:', selectedCompanyId);
-            const response = await getCurrentCompany(selectedCompanyId!);
-            const companyData = response?.data || response;
+          // Update Redux state
+          dispatch(setSelectedCompany(mappedCompanyData));
 
-            const mappedCompanyData = {
-              ...companyData,
-              name: companyData.companyName || companyData.name,
-              status: companyData.isActive ? 'ACTIVE' : 'INACTIVE',
+          // Ensure companies array is populated with fresh data
+          if (companies.length > 0) {
+            const mappedCompanies = companies.map((company: any) => ({
+              ...company,
+              name: company.companyName,
+              status: company.isActive ? 'ACTIVE' : 'INACTIVE',
+            }));
+            console.log('Auto-selection: Updating companies array with', mappedCompanies.length, 'companies');
+            dispatch(setCompanies(mappedCompanies));
+          }
+
+          // Update user data
+          if (user) {
+            const updatedUser = {
+              ...user,
+              selectedCompany: mappedCompanyData,
             };
 
-            dispatch(setSelectedCompany(mappedCompanyData));
-
-            // Ensure companies array is populated with fresh data
-            if (companies.length > 0) {
-              const mappedCompanies = companies.map((company: any) => ({
-                ...company,
-                name: company.companyName,
-                status: company.isActive ? 'ACTIVE' : 'INACTIVE',
-              }));
-              console.log('Auto-connect: Updating companies array with', mappedCompanies.length, 'companies');
-              dispatch(setCompanies(mappedCompanies));
-            }
-
-            if (user) {
-              const updatedUser = {
-                ...user,
+            dispatch(
+              setUserData({
+                user: updatedUser,
+                selectedOrganization: selectedOrganization || undefined,
                 selectedCompany: mappedCompanyData,
-              };
+              })
+            );
+          }
 
-              dispatch(
-                setUserData({
-                  user: updatedUser,
-                  selectedOrganization: selectedOrganization || undefined,
-                  selectedCompany: mappedCompanyData,
-                })
-              );
-            }
+          // Set cookie
+          document.cookie = 'has_selected_company=true; path=/';
 
-            document.cookie = 'has_selected_company=true; path=/';
+          // Wait for Redux state to update, then redirect
+          setTimeout(() => {
+            const currentState = store.getState();
+            const storeSelectedCompany = currentState.user.selectedCompany;
 
-            // Verify that the store was updated before redirecting
-            setTimeout(() => {
-              const currentState = store.getState();
-              const storeSelectedCompany = currentState.user.selectedCompany;
-
-              if (storeSelectedCompany && storeSelectedCompany.id === selectedCompanyId) {
-                console.log('Successfully connected, checking redirect destination');
-                setIsAutoConnecting(false);
-                // Check if we have a redirectTo path from magic link
+            if (storeSelectedCompany && storeSelectedCompany.id === singleCompany.id) {
+              console.log('Auto-selection complete, redirecting...');
+              if (redirectTo) {
+                console.log('Auto-selection: redirecting to original destination:', redirectTo);
+                router.push(redirectTo);
+              } else {
+                router.push('/');
+              }
+            } else {
+              // Retry dispatch
+              console.log('Retrying dispatch and redirecting');
+              dispatch(setSelectedCompany(mappedCompanyData));
+              setTimeout(() => {
                 if (redirectTo) {
-                  console.log('Auto-connect: redirecting to original destination:', redirectTo);
+                  console.log('Auto-selection (retry): redirecting to original destination:', redirectTo);
                   router.push(redirectTo);
                 } else {
                   router.push('/');
                 }
-              } else {
-                console.log('Retrying dispatch and redirecting');
-                dispatch(setSelectedCompany(mappedCompanyData));
-                setTimeout(() => {
-                  setIsAutoConnecting(false);
-                  if (redirectTo) {
-                    console.log('Auto-connect (retry): redirecting to original destination:', redirectTo);
-                    router.push(redirectTo);
-                  } else {
-                    router.push('/');
-                  }
-                }, 200);
-              }
-            }, 200);
-          } catch (error) {
-            console.error('Error in auto-connect:', error);
-            setError(error instanceof Error ? error.message : 'Failed to connect to company');
-            setIsAutoConnecting(false);
-          }
-        };
-
-        // Start the connection process
-        connectToCompany();
-
-        // Safety timeout to reset auto-connecting state if it gets stuck
-        const safetyTimer = setTimeout(() => {
-          console.log('Auto-connect safety timeout reached');
-          setIsAutoConnecting(false);
-        }, 10000); // 10 seconds timeout
-
-        return () => {
-          clearTimeout(safetyTimer);
-        };
+              }, 200);
+            }
+          }, 200);
+        } catch (error) {
+          console.error('Error in auto-selection:', error);
+          setError(error instanceof Error ? error.message : 'Failed to connect to company');
+          setIsAutoSelectionInProgress(false);
+        }
       }
-    }
+    };
+
+    handleAutoSelection();
   }, [
-    selectedCompanyId,
     companies,
     isLoadingCompanies,
-    isAutoConnecting,
     isRehydrated,
     selectedOrganization,
+    isAutoSelectionInProgress,
+    selectedCompany,
     dispatch,
     router,
     user,
-    selectedCompany,
+    redirectTo,
   ]);
 
   useEffect(() => {
@@ -255,35 +240,30 @@ const CompanySelectionPage = () => {
     }
   }, [selectedOrganization]);
 
-  // Cleanup auto-connecting state when component unmounts or dependencies change
-  useEffect(() => {
-    return () => {
-      if (isAutoConnecting) {
-        setIsAutoConnecting(false);
-      }
-    };
-  }, [isAutoConnecting]);
+  // Determine if back button should be shown
+  const shouldShowBackButton = () => {
+    // Show back button if user has multiple organizations (they can go back to choose)
+    if (organisations && organisations.length > 1) return true;
 
-  // Remove the force navigation effect - we only navigate after successful getCurrentCompany
+    // Don't show back button when there's only one organization (auto-selected)
+    if (organisations && organisations.length === 1) return false;
 
-  // Show loading state while user/organization data is being loaded
-  if (!user || !selectedOrganization) {
+    return true; // Default to showing back button
+  };
+
+  // Show GlobalLoading during auto-selection flow for single company
+  const shouldShowGlobalLoading = () => {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white">
-        <div className="w-full max-w-2xl rounded-lg border border-gray-200 p-8">
-          <div className="mb-8 flex items-center">
-            <button onClick={() => router.back()} className="mr-4">
-              <ArrowLeft className="h-5 w-5 text-gray-500" />
-            </button>
-          </div>
-          <div className="flex flex-col items-center justify-center space-y-4 py-12">
-            <Loader2 className="h-16 w-16 animate-spin text-gray-400" />
-            <h2 className="text-2xl font-semibold">Loading organization data...</h2>
-            <p className="text-gray-500">Please wait while we fetch your organization information</p>
-          </div>
-        </div>
-      </div>
+      !user ||
+      !selectedOrganization ||
+      isLoadingCompanies ||
+      (companies.length === 1 && isAutoSelectionInProgress) ||
+      (companies.length === 1 && !selectedCompany && !isAutoSelectionInProgress && !error)
     );
+  };
+
+  if (shouldShowGlobalLoading()) {
+    return <GlobalLoading message={''} />;
   }
 
   const handleCompanySelect = (companyId: string) => {
@@ -312,16 +292,11 @@ const CompanySelectionPage = () => {
   const handleConnect = async () => {
     if (!selectedCompanyId) {
       setError('Please select a company to continue');
-      setIsAutoConnecting(false);
       return;
     }
 
     setError(null);
-
-    // Only set auto-connecting if not already set (for manual connect)
-    if (!isAutoConnecting) {
-      setIsAutoConnecting(true);
-    }
+    setIsConnecting(true);
 
     try {
       const selectedCompany = companies.find((company: any) => company.id === selectedCompanyId);
@@ -403,50 +378,50 @@ const CompanySelectionPage = () => {
     } catch (err) {
       console.error('Error setting current company:', err);
       setError(err instanceof Error ? err.message : 'Failed to connect to company');
-      setIsAutoConnecting(false);
+    } finally {
+      setIsConnecting(false);
     }
   };
-
-  // Auto-select if there's only one company
-  useEffect(() => {
-    if (companies.length === 1 && !selectedCompanyId && !isLoadingCompanies) {
-      console.log('Auto-selecting single company:', companies[0].companyName);
-      setSelectedCompanyId(companies[0].id);
-    }
-  }, [companies, selectedCompanyId, isLoadingCompanies]);
 
   // Debug logging
   console.log('Render state:', {
     selectedCompanyId,
-    isAutoConnecting,
+    isAutoSelectionInProgress,
     companies: companies.map((c: any) => ({ id: c.id, name: c.companyName })),
     reduxCompanies: reduxCompanies.map((c: any) => ({ id: c.id, name: c.name })),
     isLoadingCompanies,
     selectedOrganization: selectedOrganization?.id,
+    shouldShowGlobalLoading: shouldShowGlobalLoading(),
   });
 
-  // Main company selection UI
+  // Main company selection UI (only shows for multiple companies)
   return (
     <div className="flex min-h-screen items-center justify-center bg-white">
       <div className="w-full max-w-2xl rounded-lg border-[1.5px] border-gray-200 p-8">
-        <div className="mb-8 flex items-center">
-          <button onClick={() => router.back()} className="mr-4">
-            <ArrowLeft className="h-5 w-5 text-gray-500" />
-          </button>
+        {/* Fixed Header */}
+        <div className="mb-8 flex items-center h-8">
+          {shouldShowBackButton() ? (
+            <button onClick={() => router.back()} className="mr-4">
+              <ArrowLeft className="h-5 w-5 text-gray-500" />
+            </button>
+          ) : (
+            <div className="h-8"></div>
+          )}
         </div>
 
-        <div className="mb-14 flex justify-between">
+        {/* Fixed Header */}
+        <div className="mb-8 flex items-center justify-between">
           <div className={'space-y-4'}>
             <h2 className="text-2xl font-semibold">Select a company</h2>
             <p className="text-gray-500">Choose from connected company</p>
           </div>
 
-          <div className=" rounded-md border max-h-fit border-gray-200 px-3 py-1.5 text-sm">
+          <div className="rounded-md border max-h-fit border-gray-200 px-3 py-1.5 text-sm">
             <span className="flex items-center gap-1.5">
               <span className="h-4 w-4">
                 <User2 className="h-4 w-4" />
               </span>
-              {user.email}
+              {user?.email}
             </span>
           </div>
         </div>
@@ -458,89 +433,67 @@ const CompanySelectionPage = () => {
           </div>
         )}
 
-        {!selectedOrganization?.id ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="flex items-center gap-2">
-              <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
-              <span className="text-gray-500">Preparing to load companies...</span>
-            </div>
-          </div>
-        ) : isLoadingCompanies ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="flex items-center gap-2">
-              <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
-              <span className="text-gray-500">Loading companies...</span>
-            </div>
-          </div>
-        ) : isAutoConnecting && selectedCompanyId && companies.length === 1 && selectedCompanyId === companies[0].id ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="flex items-center gap-2">
-              <Loader2 className="h-6 w-6 animate-spin text-green-500" />
-              <span className="text-green-600">
-                Connecting to{' '}
-                {(() => {
-                  const company = companies.find((c: any) => c.id === selectedCompanyId);
-                  return company?.companyName || company?.name || '';
-                })()}
-              </span>
-            </div>
-          </div>
-        ) : companiesError ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <div className="mb-4 rounded-md bg-red-50 p-4 text-center">
-              <h3 className="text-lg font-semibold text-red-700 mb-2">Failed to load companies</h3>
-              <p className="text-red-600 text-sm mb-4">
-                {companiesError.message || 'Unable to fetch companies from the server'}
-              </p>
-              <button
-                onClick={() => refetchCompanies()}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-              >
-                Try Again
-              </button>
-            </div>
-          </div>
-        ) : !companiesData || companies.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <Building2 className="h-16 w-16 text-gray-400 mb-4" />
-            <h3 className="text-lg font-semibold text-gray-700 mb-2">No companies found</h3>
-            <p className="text-gray-500 text-center mb-6 max-w-md">
-              {selectedOrganization?.name
-                ? `You don't have any companies in ${selectedOrganization.name}'s organization`
-                : 'No companies are available for your organization'}
-            </p>
-            <div className="text-center">
-              <p className="text-sm text-gray-400 mb-4">To get started, connect your first QuickBooks company</p>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 max-h-80 overflow-y-auto gap-4">
-            {companies.map((company: any) => (
-              <div
-                key={company.id}
-                className={`relative flex cursor-pointer items-center gap-3 rounded-md border ${
-                  selectedCompanyId === company.id
-                    ? 'border-[#4CAF50] ring-1 ring-[#4CAF50]/20'
-                    : 'border-gray-200 hover:border-gray-300'
-                } p-4`}
-                onClick={() => handleCompanySelect(company.id)}
-              >
-                <Building2 className="h-6 w-6 text-gray-400" />
-                <div>
-                  <p className="font-medium">{company.companyName || company.name}</p>
-                  <p className={`text-sm ${company.isActive ? 'text-[#4CAF50]' : 'text-red-500'}`}>
-                    {company.isActive ? 'ACTIVE' : 'INACTIVE'}
-                  </p>
-                </div>
-                {selectedCompanyId === company.id && (
-                  <div className="absolute right-2 top-2 h-3 w-3 rounded-full bg-[#4CAF50]"></div>
-                )}
+        {/* Fixed Content Area */}
+        <div className="min-h-[400px]">
+          {companiesError ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="mb-4 rounded-md bg-red-50 p-4 text-center">
+                <h3 className="text-lg font-semibold text-red-700 mb-2">Failed to load companies</h3>
+                <p className="text-red-600 text-sm mb-4">
+                  {companiesError.message || 'Unable to fetch companies from the server'}
+                </p>
+                <button
+                  onClick={() => refetchCompanies()}
+                  className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                >
+                  Try Again
+                </button>
               </div>
-            ))}
-          </div>
-        )}
+            </div>
+          ) : !companiesData || companies.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <Building2 className="h-16 w-16 text-gray-400 mb-4" />
+              <h3 className="text-lg font-semibold text-gray-700 mb-2">No companies found</h3>
+              <p className="text-gray-500 text-center mb-6 max-w-md">
+                {selectedOrganization?.name
+                  ? `You don't have any companies in ${selectedOrganization.name}'s organization`
+                  : 'No companies are available for your organization'}
+              </p>
+              <div className="text-center">
+                <p className="text-sm text-gray-400 mb-4">To get started, connect your first QuickBooks company</p>
+              </div>
+            </div>
+          ) : (
+            // Only show this UI if there are multiple companies
+            <div className="grid grid-cols-2 gap-3 max-h-[25rem] overflow-y-auto">
+              {companies.map((company: any) => (
+                <div
+                  key={company.id}
+                  className={`relative flex cursor-pointer items-center gap-3 rounded-md border ${
+                    selectedCompanyId === company.id
+                      ? 'border-[#4CAF50] ring-1 ring-[#4CAF50]/20'
+                      : 'border-gray-200 hover:border-gray-300'
+                  } p-3`}
+                  onClick={() => handleCompanySelect(company.id)}
+                >
+                  <Building2 className="h-5 w-5 text-gray-400" />
+                  <div className="flex-1">
+                    <p className="font-medium text-sm">{company.companyName || company.name}</p>
+                    <p className={`text-xs ${company.isActive ? 'text-[#4CAF50]' : 'text-red-500'}`}>
+                      {company.isActive ? 'ACTIVE' : 'INACTIVE'}
+                    </p>
+                  </div>
+                  {selectedCompanyId === company.id && (
+                    <div className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#4CAF50]"></div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
-        <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-4">
+        {/* Fixed Footer */}
+        <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-4 h-16">
           <button
             onClick={handleAddQuickBooks}
             disabled={isAddingQuickBooks}
@@ -573,16 +526,16 @@ const CompanySelectionPage = () => {
 
           <button
             onClick={handleConnect}
-            disabled={!selectedCompanyId || isAutoConnecting}
-            className={`rounded-md ${
-              selectedCompanyId && !isAutoConnecting ? 'bg-[#212529]' : 'bg-gray-200'
+            disabled={!selectedCompanyId || isConnecting}
+            className={`rounded-md flex items-center gap-2 ${
+              selectedCompanyId && !isConnecting ? 'bg-[#212529]' : 'bg-gray-200'
             } px-6 py-2 text-sm font-medium text-white`}
           >
-            {isAutoConnecting ? (
-              <div className="flex items-center gap-2">
+            {isConnecting ? (
+              <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Selecting...
-              </div>
+              </>
             ) : (
               'Select'
             )}

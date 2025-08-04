@@ -8,7 +8,7 @@ import {useSelector} from "react-redux";
 export const ssoLogin = async (state: string, authCode: string, realmId: string | null) => {
     try {
         const response = await fetcher.post(realmId != null ? `/auth/login` : `/auth/login`, {
-            source: "QuickBooks",
+            source: "Web",
             metadata: {
                 auth_code: authCode,
                 realm_id: realmId
@@ -133,7 +133,7 @@ export const initAddQuickBookAccount = async () => {
     }
 };
 
-export const intuitSSOLogin = async (redirectType: string, realmId?: string) => {
+export const intuitSSOLogin = async (redirectType: string, realmId?: string | null) => {
     try {
         const realmIdParam = realmId ? `&realmId=${realmId}` : '';
         const response = await fetcher.get(`/auth/sso?provider=INTUIT${realmIdParam}`)

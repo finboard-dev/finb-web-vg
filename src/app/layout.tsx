@@ -13,8 +13,8 @@ const montserrat = Quicksand({
 });
 
 export const metadata = {
-  title: 'FinB Chat Interface',
-  description: 'A chat interface based on FinB AI using Next.js and shadcn',
+  title: 'FinBoard',
+  description: 'FinBoard - Dashboard',
 };
 
 export default function RootLayout({

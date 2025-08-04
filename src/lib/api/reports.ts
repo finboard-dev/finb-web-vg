@@ -6,6 +6,7 @@ export interface ReportItem {
   name: string;
   sheetId: number;
   companyName: string;
+  reportType: string;
   status: string;
   isMultiEntity: boolean;
   isTemplate: boolean;

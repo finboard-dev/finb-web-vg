@@ -15,14 +15,18 @@ import { useSelector } from 'react-redux';
 // import LoadingAnimation from "@/components/ui/common/GlobalLoading";
 
 // Format date strings for display in the table
+// const formatDate = (dateString: string) => {
+//   return new Date(dateString).toLocaleDateString('en-US', {
+//     year: 'numeric',
+//     month: 'short',
+//     day: '2-digit',
+//     hour: '2-digit',
+//     minute: '2-digit',
+//   });
+// };
+
 const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return dateString;
 };
 
 export default function ReportsPage() {
@@ -101,15 +105,15 @@ export default function ReportsPage() {
 
   const renderEmptyState = () => (
     <tr>
-      <td colSpan={6} className="py-12 px-6 text-center">
-        <p className="text-sm text-gray-500 mb-1">No reports found</p>
-        <p className="text-xs text-gray-400">Try adjusting your search</p>
+      <td colSpan={7} className="py-12 px-6 text-center">
+        <p className="text-sm text-gray-500 mb-1">No reports created</p>
+        <p className="text-xs text-gray-400">Reports will appear here once they are created</p>
       </td>
     </tr>
   );
 
-  const columnWidths = ['300px', '180px', '160px', '160px', '180px', '120px'];
-  const headers = ['Reports', 'Company', 'Last Updated', 'Created', 'Created By', 'Link'];
+  const columnWidths = ['300px', '150px', '160px', '160px', '160px', '180px', '120px'];
+  const headers = ['Reports', 'Report Type', 'Company', 'Last Refresh', 'Created', 'Created By', 'Link'];
 
   return (
     <div className="flex select-none h-screen bg-slate-100 overflow-hidden">
@@ -143,10 +147,14 @@ export default function ReportsPage() {
           <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
             {isLoading ? (
               renderLoadingState()
-            ) : error ? (
-              renderErrorState()
             ) : (
-              <div className="h-[calc(100vh-280px)] flex flex-col">
+              <div
+                className={`${
+                  !reportsData || reportsData.length === 0 || filteredReports.length === 0
+                    ? 'h-auto'
+                    : 'h-[calc(100vh-280px)]'
+                } flex flex-col`}
+              >
                 {/* Fixed Header */}
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1000px] table-fixed">
@@ -168,7 +176,11 @@ export default function ReportsPage() {
                 </div>
 
                 {/* Scrollable Body */}
-                <div className="flex-1 overflow-y-auto overflow-x-auto">
+                <div
+                  className={`${
+                    !reportsData || reportsData.length === 0 || filteredReports.length === 0 ? 'h-auto' : 'flex-1'
+                  } overflow-y-auto overflow-x-auto`}
+                >
                   <table className="w-full min-w-[1000px] table-fixed">
                     <colgroup>
                       {columnWidths.map((width, index) => (
@@ -176,7 +188,7 @@ export default function ReportsPage() {
                       ))}
                     </colgroup>
                     <tbody className="divide-y divide-gray-200">
-                      {filteredReports.length === 0
+                      {!reportsData || reportsData.length === 0 || filteredReports.length === 0
                         ? renderEmptyState()
                         : filteredReports.map((reportPackage) => (
                             <React.Fragment key={reportPackage.id}>
@@ -197,6 +209,7 @@ export default function ReportsPage() {
                                     <span className="text-sm text-gray-900 truncate">{reportPackage.name}</span>
                                   </div>
                                 </td>
+                                <td className="py-3 px-6 text-sm text-gray-400">-</td>
                                 <td className="py-3 px-6 text-sm text-gray-400">-</td>
                                 <td className="py-3 px-6 text-sm text-gray-400">-</td>
                                 <td className="py-3 px-6 text-sm text-gray-600">
@@ -231,6 +244,9 @@ export default function ReportsPage() {
                                           <FileText className="w-3 h-3 text-gray-500" />
                                           <span className="text-sm text-gray-900 truncate">{report.name}</span>
                                         </div>
+                                      </td>
+                                      <td className="py-3 px-6 text-sm text-gray-600 truncate">
+                                        {report.reportType || '-'}
                                       </td>
                                       <td className="py-3 px-6 text-sm text-gray-600 truncate">
                                         {report.companyName || '-'}

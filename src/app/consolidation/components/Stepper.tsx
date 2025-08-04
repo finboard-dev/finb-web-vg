@@ -1,6 +1,7 @@
-import { Button } from "@/components/ui/button";
-import React, { useRef, useEffect, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Button } from '@/components/ui/button';
+import React, { useRef, useEffect, useState } from 'react';
+import { Check, Loader2 } from 'lucide-react';
+import { AutoSaveIconComponent } from '@/components/ui/AutoSaveIcon';
 
 interface StepperProps {
   currentStep: number;
@@ -8,9 +9,10 @@ interface StepperProps {
   onSave: () => Promise<void>;
   isSaving?: boolean;
   isSaved?: boolean;
+  isAutoSaving?: boolean;
 }
 
-const steps = ["Create Accounts", "Link Accounts", "Review & Finalize"];
+const steps = ['Create Accounts', 'Link Accounts', 'Review & Finalize'];
 
 export const Stepper: React.FC<StepperProps> = ({
   currentStep,
@@ -18,6 +20,7 @@ export const Stepper: React.FC<StepperProps> = ({
   onSave,
   isSaving = false,
   isSaved = false,
+  isAutoSaving = false,
 }) => {
   const [underlineStyle, setUnderlineStyle] = useState({ left: 0, width: 0 });
   const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -48,8 +51,8 @@ export const Stepper: React.FC<StepperProps> = ({
               }}
               className={`relative transition-colors duration-200 pb-4 cursor-pointer ${
                 idx === currentStep
-                  ? "text-[#007AFF] font-semibold after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#007AFF]"
-                  : "text-muted-foreground font-normal hover:text-[#007AFF]"
+                  ? 'text-[#007AFF] font-semibold after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#007AFF]'
+                  : 'text-muted-foreground font-normal hover:text-[#007AFF]'
               }`}
               onClick={() => handleStepClick(idx)}
             >
@@ -60,25 +63,28 @@ export const Stepper: React.FC<StepperProps> = ({
       </div>
       {currentStep !== 2 && (
         <div className="flex gap-5 justify-center items-center">
+          <AutoSaveIconComponent isActive={isAutoSaving} className="mr-2" />
           <Button
             variant="default"
-            size={"default"}
+            size={'default'}
             className="bg-primary px-4 py-2 text-white text-sm relative"
             onClick={onSave}
-            disabled={isSaving}
+            disabled={isSaving || isAutoSaving}
           >
             {isSaving ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 Saving...
               </>
+            ) : isAutoSaving ? (
+              'Save'
             ) : isSaved ? (
               <>
                 <Check className="w-4 h-4 mr-2" />
                 Saved
               </>
             ) : (
-              "Save"
+              'Save'
             )}
           </Button>
         </div>

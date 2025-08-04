@@ -34,73 +34,10 @@ import { toast } from 'sonner';
 import { useState, useEffect } from 'react';
 import GoogleSheetsPopup from '@/components/ui/templates/GoogleSheetsPopup';
 import { store } from '@/lib/store/store';
-import { FeatureIds, FeatureDisplayNames, FeatureDescriptions, FeatureRoutes } from '@/constants/features';
+import { FeatureIds, FeatureDescriptions, FeatureRoutes } from '@/constants/features';
 import { setPluginInstalledFalse } from '@/lib/store/slices/userSlice';
+import { useConsolidationLabel } from '@/hooks/useMultiEntity';
 
-const stepItems = [
-  {
-    id: FeatureIds.FINB_AGENT,
-    label: FeatureDisplayNames[FeatureIds.FINB_AGENT],
-    description: FeatureDescriptions[FeatureIds.FINB_AGENT],
-    icon: (
-      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-        <Image src={chatIcon} alt="Chat" width={16} height={16} />
-      </div>
-    ),
-    href: FeatureRoutes[FeatureIds.FINB_AGENT],
-    stepNumber: 1,
-  },
-  {
-    id: FeatureIds.DASHBOARD,
-    label: FeatureDisplayNames[FeatureIds.DASHBOARD],
-    description: FeatureDescriptions[FeatureIds.DASHBOARD],
-    icon: (
-      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-        <Image src={dashboardIcon} alt="Dashboard" width={16} height={16} />
-      </div>
-    ),
-    href: FeatureRoutes[FeatureIds.DASHBOARD],
-    stepNumber: 2,
-  },
-  {
-    id: FeatureIds.COMPONENTS,
-    label: FeatureDisplayNames[FeatureIds.COMPONENTS],
-    description: FeatureDescriptions[FeatureIds.COMPONENTS],
-    icon: (
-      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-        <Image src={componentsIcon} alt="Components" width={16} height={16} />
-      </div>
-    ),
-    href: FeatureRoutes[FeatureIds.COMPONENTS],
-    stepNumber: 3,
-  },
-  {
-    id: FeatureIds.REPORTING,
-    label: FeatureDisplayNames[FeatureIds.REPORTING],
-    description: FeatureDescriptions[FeatureIds.REPORTING],
-    icon: (
-      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-        <Image src={ReportsIcon} alt="Reports" width={16} height={16} />
-      </div>
-    ),
-    href: FeatureRoutes[FeatureIds.REPORTING],
-    stepNumber: 4,
-  },
-  {
-    id: FeatureIds.CONSOLIDATION,
-    label: FeatureDisplayNames[FeatureIds.CONSOLIDATION],
-    description: FeatureDescriptions[FeatureIds.CONSOLIDATION],
-    icon: (
-      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-        <Image src={consolidationIcon} alt="Consolidation" width={24} height={24} />
-      </div>
-    ),
-    href: FeatureRoutes[FeatureIds.CONSOLIDATION],
-    stepNumber: 5,
-  },
-];
-
-// Custom Inactive Company UI for home route (with sidebar but no navbar)
 const HomeInactiveCompanyUI = () => {
   const [isConnecting, setIsConnecting] = useState(false);
   const dispatch = useAppDispatch();
@@ -201,7 +138,11 @@ const Page = () => {
 
   useClickEventTracking();
 
+  // ALWAYS call hooks at the top level in the same order
+  const consolidationLabel = useConsolidationLabel();
+
   const selectedCompanyId = useSelector((state: any) => state.user.selectedCompany?.id);
+  const selectedCompany = store.getState().user.selectedCompany;
 
   // Get feature flags from Redux
   const hasConsolidationFeature = useSelector(selectHasConsolidationFeature);
@@ -210,11 +151,85 @@ const Page = () => {
   const hasChatFeature = useSelector(selectHasChatFeature);
   const hasComponentsFeature = useSelector(selectHasComponentsFeature);
 
+  // Check if company is inactive
+  const { isCompanyInactive, InactiveCompanyUI } = useInactiveCompany();
+
+  // Dynamic step items that re-evaluate when company changes - ALWAYS define this after hooks
+  const stepItems = [
+    {
+      id: FeatureIds.FINB_AGENT,
+      label: 'Fin Chat',
+      description: FeatureDescriptions[FeatureIds.FINB_AGENT],
+      icon: (
+        <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+          <Image src={chatIcon} alt="Chat" width={16} height={16} />
+        </div>
+      ),
+      href: FeatureRoutes[FeatureIds.FINB_AGENT],
+      stepNumber: 1,
+    },
+    {
+      id: FeatureIds.DASHBOARD,
+      label: 'Dashboard',
+      description: FeatureDescriptions[FeatureIds.DASHBOARD],
+      icon: (
+        <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+          <Image src={dashboardIcon} alt="Dashboard" width={16} height={16} />
+        </div>
+      ),
+      href: FeatureRoutes[FeatureIds.DASHBOARD],
+      stepNumber: 2,
+    },
+    {
+      id: FeatureIds.COMPONENTS,
+      label: 'Components',
+      description: FeatureDescriptions[FeatureIds.COMPONENTS],
+      icon: (
+        <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+          <Image src={componentsIcon} alt="Components" width={16} height={16} />
+        </div>
+      ),
+      href: FeatureRoutes[FeatureIds.COMPONENTS],
+      stepNumber: 3,
+    },
+    {
+      id: FeatureIds.REPORTING,
+      label: 'Reports',
+      description: FeatureDescriptions[FeatureIds.REPORTING],
+      icon: (
+        <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+          <Image src={ReportsIcon} alt="Reports" width={16} height={16} />
+        </div>
+      ),
+      href: FeatureRoutes[FeatureIds.REPORTING],
+      stepNumber: 4,
+    },
+    {
+      id: FeatureIds.CONSOLIDATION,
+      label: consolidationLabel,
+      description: FeatureDescriptions[FeatureIds.CONSOLIDATION],
+      icon: (
+        <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+          <Image src={consolidationIcon} alt="Consolidation" width={24} height={24} />
+        </div>
+      ),
+      href: FeatureRoutes[FeatureIds.CONSOLIDATION],
+      stepNumber: 5,
+    },
+  ];
+
+  // If no company is selected, show the inactive company UI
+  if (!selectedCompany) {
+    return <HomeInactiveCompanyUI />;
+  }
+
+  // If company is inactive, show the custom inactive company UI with sidebar but no navbar
+  if (isCompanyInactive) {
+    return <HomeInactiveCompanyUI />;
+  }
+
   // Fetch company data
   const { isLoading: isCompanyDataLoading } = useCompanyData(selectedCompanyId);
-
-  // Check if company is inactive
-  const { isCompanyInactive } = useInactiveCompany();
 
   const handleNavigation = (href: string) => {
     router.push(href);
@@ -260,11 +275,6 @@ const Page = () => {
     );
   }
 
-  // If company is inactive, show the custom inactive company UI with sidebar but no navbar
-  if (isCompanyInactive) {
-    return <HomeInactiveCompanyUI />;
-  }
-
   return (
     <div className="flex h-screen">
       <div className="flex-1 flex flex-col">
@@ -281,7 +291,7 @@ const Page = () => {
                 </div>
 
                 {/* Welcome Title */}
-                <h1 className="text-[2.13rem] font-bold text-gray-900 mb-4">Welcome to FinB</h1>
+                <h1 className="text-[2.13rem] font-bold text-gray-900 mb-4">Welcome to FinBoard</h1>
                 <p className="text-gray-600 text-sm max-w-2xl mx-auto">
                   Connect your data, generate insights with AI, and <br /> build custom financial dashboards
                 </p>

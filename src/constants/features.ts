@@ -6,9 +6,8 @@ export enum FeatureIds {
   FINB_AGENT = 'FINB_AGENT',
 }
 
-
 export const FeatureDisplayNames: Record<FeatureIds, string> = {
-  [FeatureIds.CONSOLIDATION]: 'Mapping',
+  [FeatureIds.CONSOLIDATION]: 'Consolidation/Mapping',
   [FeatureIds.REPORTING]: 'Reports',
   [FeatureIds.DASHBOARD]: 'Dashboard',
   [FeatureIds.COMPONENTS]: 'Components',

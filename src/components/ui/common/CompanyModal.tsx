@@ -546,8 +546,13 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
           {showQuickBooksPopup && (
             <div
               ref={newCompanyPopupRef}
-              className="absolute left-0 top-full mt-1 z-20 bg-white rounded-md shadow-lg p-2 flex flex-col items-center border border-gray-200"
-              style={{ minWidth: '120px' }}
+              className="absolute z-[9999] bg-white rounded-md shadow-lg p-2 flex flex-col items-center border border-gray-200"
+              style={{
+                minWidth: '120px',
+                left: '0',
+                top: '100%',
+                marginTop: '4px',
+              }}
             >
               <QuickBooksButton
                 size="medium"
@@ -641,8 +646,13 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
                             ref={(el) => {
                               connectPopupRefs.current[company.id] = el;
                             }}
-                            className="absolute right-0 top-full mt-1 z-20 bg-white rounded-md shadow-lg p-2 flex flex-col items-center border border-gray-200"
-                            style={{ minWidth: '120px' }}
+                            className="absolute z-[9999] bg-white rounded-md shadow-lg p-2 flex flex-col items-center border border-gray-200"
+                            style={{
+                              minWidth: '120px',
+                              right: '0',
+                              top: '50%',
+                              transform: 'translateY(-50%)',
+                            }}
                           >
                             <QuickBooksButton
                               size="small"

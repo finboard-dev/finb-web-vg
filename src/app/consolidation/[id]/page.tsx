@@ -18,13 +18,24 @@ import { useInactiveCompany } from '@/hooks/useInactiveCompany';
 import { useCompanyData } from '@/hooks/query-hooks/useCompany';
 import { useUrlSync } from '@/hooks/useUrlSync';
 import LoadingAnimation from '@/components/ui/common/GlobalLoading';
+import { FeatureDisplayNames, FeatureIds } from '@/constants';
+import { useConsolidationLabel } from '@/hooks/useMultiEntity';
 
 export default function ConsolidationPage() {
+  // ALWAYS call hooks at the top level in the same order
+  const consolidationLabel = useConsolidationLabel();
+
   const router = useRouter();
   const params = useParams();
+  const selectedCompanyId = useSelector((state: any) => state.user.selectedCompany?.id);
+  const isCompanyInactive = useSelector((state: any) => state.user.isCompanyInactive);
+  const isSidebarOpen = useSelector((state: any) => selectIsComponentOpen(state, 'sidebar-chat'));
+  const isSidebarCollapsed = !isSidebarOpen;
   const dispatch = useAppDispatch();
 
-  const selectedCompanyId = useSelector((state: any) => state.user.selectedCompany?.id);
+  const companies = store.getState().user.companies;
+  const realmId = companies.find((company: any) => company.id === selectedCompanyId)?.realmId;
+
   const consolidationId = params.id as string;
 
   // Use URL sync to ensure proper organization and company initialization
@@ -42,20 +53,14 @@ export default function ConsolidationPage() {
   } = useCompanyData(selectedCompanyId);
 
   // Check if company is inactive
-  const { isCompanyInactive, InactiveCompanyUI } = useInactiveCompany();
-
-  // Use component-based sidebar state
-  const isSidebarOpen = useAppSelector((state) => selectIsComponentOpen(state, 'sidebar-chat'));
-  const isSidebarCollapsed = !isSidebarOpen;
+  const { InactiveCompanyUI } = useInactiveCompany();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [isAutoSaving, setIsAutoSaving] = useState(false);
   const createAccountsRef = useRef<CreateAccountsRef>(null);
   const linkAccountsRef = useRef<any>(null);
-
-  const companies = store.getState().user.companies;
-  const realmId = companies.find((company: any) => company.id === selectedCompanyId)?.realmId;
 
   // Initialize sidebar component if it doesn't exist
   useEffect(() => {
@@ -101,6 +106,26 @@ export default function ConsolidationPage() {
     setCurrentStep(step);
     setIsSaved(false); // Reset saved state when changing tabs
   };
+
+  // Update auto-save state based on current step
+  useEffect(() => {
+    const updateAutoSaveState = () => {
+      if (currentStep === 0 && createAccountsRef.current) {
+        setIsAutoSaving(createAccountsRef.current.isAutoSaving || false);
+      } else if (currentStep === 1 && linkAccountsRef.current) {
+        setIsAutoSaving(linkAccountsRef.current.isAutoSaving || false);
+      } else {
+        setIsAutoSaving(false);
+      }
+    };
+
+    updateAutoSaveState();
+
+    // Set up interval to check auto-save state
+    const interval = setInterval(updateAutoSaveState, 100);
+
+    return () => clearInterval(interval);
+  }, [currentStep]);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -169,13 +194,18 @@ export default function ConsolidationPage() {
       <div className="flex bg-white h-screen  overflow-hidden">
         <Sidebar isCollapsed={isSidebarCollapsed} />
         <ConsolidationMain>
-          <ConsolidationHeader collpaseSidebar={handleSidebarToggle} isCollapsed={isSidebarCollapsed} />
+          <ConsolidationHeader
+            title={consolidationLabel}
+            collpaseSidebar={handleSidebarToggle}
+            isCollapsed={isSidebarCollapsed}
+          />
           <Stepper
             currentStep={currentStep}
             onStepChange={handleStepChange}
             onSave={handleSave}
             isSaving={isSaving}
             isSaved={isSaved}
+            isAutoSaving={isAutoSaving}
           />
           {renderCurrentStep()}
         </ConsolidationMain>
