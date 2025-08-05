@@ -12,6 +12,8 @@ import { useReports } from '@/hooks/query-hooks/useReports';
 import { useInactiveCompany } from '@/hooks/useInactiveCompany';
 import { useCompanyData } from '@/hooks/query-hooks/useCompany';
 import { useSelector } from 'react-redux';
+import LoadingAnimation from '@/components/ui/common/GlobalLoading';
+import RouteAwareLoading from '@/components/ui/common/RouteAwareLoading';
 // import LoadingAnimation from "@/components/ui/common/GlobalLoading";
 
 // Format date strings for display in the table
@@ -35,6 +37,7 @@ export default function ReportsPage() {
   const [expandedPackages, setExpandedPackages] = useState<Set<string>>(new Set());
 
   const selectedCompanyId = useSelector((state: any) => state.user.selectedCompany?.id);
+  const isStateCompaniesArrayEmpty = useSelector((state: any) => state.user.companies.length === 0);
 
   // Fetch company data
   const { isLoading: isCompanyDataLoading } = useCompanyData(selectedCompanyId);
@@ -71,14 +74,9 @@ export default function ReportsPage() {
     );
   }, [reportsData, searchTerm]);
 
-  // Show loading while company data is being fetched
-  // if (isCompanyDataLoading) {
-  //   return (
-  //     <div className="flex items-center justify-center h-screen w-screen bg-transparent">
-  //       <LoadingAnimation message="Loading company data..." />
-  //     </div>
-  //   );
-  // }
+  if (isCompanyDataLoading && isStateCompaniesArrayEmpty) {
+    return <RouteAwareLoading />;
+  }
 
   // If company is inactive, show the inactive company UI
   if (isCompanyInactive) {

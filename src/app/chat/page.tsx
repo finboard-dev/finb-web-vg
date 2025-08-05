@@ -1,22 +1,27 @@
-"use client";
+'use client';
 
-import React, { useEffect } from "react";
-import { useSearchParams } from "next/navigation";
-import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import { setActiveChatId } from "@/lib/store/slices/chatSlice";
-import { setMainContent } from "@/lib/store/slices/uiSlice";
-import Home from "./components/chat/Home";
-import { syncUrlParamsToRedux } from "@/lib/utils/urlParams";
-import { useInactiveCompany } from "@/hooks/useInactiveCompany";
+import React, { useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
+import { setActiveChatId } from '@/lib/store/slices/chatSlice';
+import { setMainContent } from '@/lib/store/slices/uiSlice';
+import Home from './components/chat/Home';
+import { syncUrlParamsToRedux } from '@/lib/utils/urlParams';
+import { useInactiveCompany } from '@/hooks/useInactiveCompany';
+import { useCompanyLoadingCheck } from '@/hooks/useCompanyLoadingCheck';
+import RouteAwareLoading from '@/components/ui/common/RouteAwareLoading';
 
 const ChatPage = () => {
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
-  const threadId = searchParams.get("id");
+  const threadId = searchParams.get('id');
   const { chats, pendingChat } = useAppSelector((state) => state.chat);
 
   // Check if company is inactive
   const { isCompanyInactive, InactiveCompanyUI } = useInactiveCompany();
+
+  // Use the company loading check hook
+  const { shouldShowLoading } = useCompanyLoadingCheck();
 
   // Sync URL parameters to Redux state (source of truth)
   useEffect(() => {
@@ -26,28 +31,32 @@ const ChatPage = () => {
   useEffect(() => {
     if (threadId) {
       // Find the chat that matches this thread ID
-      const chat =
-        chats.find((c: any) => c.thread_id === threadId) || pendingChat;
+      const chat = chats.find((c: any) => c.thread_id === threadId) || pendingChat;
 
       if (chat) {
         dispatch(setActiveChatId(chat.id));
-        dispatch(setMainContent("chat"));
+        dispatch(setMainContent('chat'));
       }
     } else {
       // No threadId - check if we're navigating to settings
-      const settingsSection = searchParams.get("settings-section");
+      const settingsSection = searchParams.get('settings-section');
 
       if (!settingsSection) {
         // No threadId and no settings section means we should show a new chat
         // Check if we have a pendingChat and set it as active
         if (pendingChat) {
           dispatch(setActiveChatId(pendingChat.id));
-          dispatch(setMainContent("chat"));
+          dispatch(setMainContent('chat'));
         }
       }
       // If settingsSection exists, don't do anything - let the settings navigation handle it
     }
   }, [threadId, chats, pendingChat, dispatch, searchParams]);
+
+  // Check for loading state
+  if (shouldShowLoading) {
+    return <RouteAwareLoading />;
+  }
 
   // If company is inactive, show the inactive company UI
   if (isCompanyInactive) {

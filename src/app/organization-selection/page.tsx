@@ -37,6 +37,19 @@ const OrganizationSelectionPage = () => {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [isAutoSelecting, setIsAutoSelecting] = useState(false);
   const [hasShownAutoSelectMessage, setHasShownAutoSelectMessage] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+
+  // Add timeout safeguard to prevent infinite loading
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (isInitialLoading) {
+        console.warn('Initial loading timeout reached, forcing UI to show');
+        setIsInitialLoading(false);
+      }
+    }, 10000); // 10 second timeout
+
+    return () => clearTimeout(timeout);
+  }, [isInitialLoading]);
 
   const [businessName, setBusinessName] = useState('');
   const [onboardingAnswers, setOnboardingAnswers] = useState<Record<string, string>>({});
@@ -46,6 +59,41 @@ const OrganizationSelectionPage = () => {
   // React Query mutations
   const createOrganizationMutation = useCreateOrganization();
   const onboardingFormMutation = useOnboardingForm();
+
+  // Early detection for auto-selection scenarios
+  const shouldAutoSelect = () => {
+    if (!user?.organizations || newUser || hasAutoSelected || isAutoSelecting) return false;
+
+    // Single organization - auto-select
+    if (user.organizations.length === 1) return true;
+
+    // Multiple organizations with existing selection - auto-select
+    if (user.organizations.length > 1 && selectedOrganization) return true;
+
+    return false;
+  };
+
+  // Show GlobalLoading immediately if auto-selection should happen
+  const shouldShowGlobalLoading = () => {
+    // Show loading while user data is loading
+    if (!user) return true;
+
+    // Show loading if auto-selection should happen
+    if (shouldAutoSelect()) return true;
+
+    // Show loading during initial load to prevent UI flashing
+    if (isInitialLoading) return true;
+
+    // Show loading during auto-selection process
+    if (isAutoSelecting) return true;
+
+    return false;
+  };
+
+  // Check if we should show the main UI (not loading, not onboarding)
+  const shouldShowMainUI = () => {
+    return !shouldShowGlobalLoading() && !newUser && !showCreateForm;
+  };
 
   // Onboarding questions and options
   const onboardingQuestions = {
@@ -259,90 +307,96 @@ const OrganizationSelectionPage = () => {
     // If newUser is true, show onboarding form regardless of existing organizations
     if (newUser) {
       console.log('New user detected, showing onboarding form');
+      setIsInitialLoading(false); // Allow UI to show onboarding
       return; // Don't auto-select, let the onboarding form handle it
     }
 
-    if (!user?.organizations || hasAutoSelected) {
-      return; // Still loading or already auto-selected
+    // If user data is still loading, keep initial loading state
+    if (!user?.organizations) {
+      return; // Still loading
     }
 
-    if (user.organizations.length === 0) {
-      console.log('No organizations found, showing onboarding form');
-      // setShowOnboardingForm(true);
-    } else if (user.organizations.length === 1) {
-      console.log('One organization found, auto-selecting');
+    // User data is loaded, we can now determine what to show
+    setIsInitialLoading(false);
+
+    // If already auto-selected, don't repeat
+    if (hasAutoSelected) {
+      return;
+    }
+
+    // Check if auto-selection should happen
+    if (shouldAutoSelect()) {
+      console.log('Auto-selection scenario detected, starting auto-selection');
       setHasAutoSelected(true); // Prevent infinite loop
       setIsAutoSelecting(true);
       setHasShownAutoSelectMessage(true);
 
-      // Show auto-selection message for at least 1.5 seconds
-      setTimeout(() => {
-        // Auto-select the single organization
-        const org = user.organizations && user.organizations[0];
+      // Determine which organization to select
+      let orgToSelect;
+      if (user.organizations.length === 1) {
+        orgToSelect = user.organizations[0];
+      } else if (user.organizations.length > 1 && selectedOrganization) {
+        orgToSelect = user.organizations?.find((org) => org.organization.id === selectedOrganization.id);
+      }
 
-        // Safety check - ensure organization exists
-        if (!org || !org.organization || !org.role) {
-          console.error('Invalid organization data for auto-selection');
-          setIsAutoSelecting(false);
-          return;
-        }
+      // Safety check - ensure organization exists
+      if (!orgToSelect || !orgToSelect.organization || !orgToSelect.role) {
+        console.error('Invalid organization data for auto-selection');
+        setIsAutoSelecting(false);
+        setHasAutoSelected(false); // Reset auto-selection state
+        return;
+      }
 
-        const organizationToSelect = {
-          id: org.organization.id,
-          name: org.organization.name,
-          status: org.organization.status,
-          enabledFeatures: org.organization.enabledFeatures || [],
-          billingEmail: org.organization.billingEmail,
-          contactEmail: org.organization.contactEmail,
-          companies: [], // Will be populated when companies are loaded
-          role: {
-            id: org.role.id,
-            name: org.role.name,
-            permissions: [], // You might need to fetch permissions separately
-          },
-        };
+      const organizationToSelect = {
+        id: orgToSelect.organization.id,
+        name: orgToSelect.organization.name,
+        status: orgToSelect.organization.status,
+        enabledFeatures: orgToSelect.organization.enabledFeatures || [],
+        billingEmail: orgToSelect.organization.billingEmail,
+        contactEmail: orgToSelect.organization.contactEmail,
+        companies: [], // Will be populated when companies are loaded
+        role: {
+          id: orgToSelect.role.id,
+          name: orgToSelect.role.name,
+          permissions: [], // You might need to fetch permissions separately
+        },
+      };
 
-        // Clear companies array to ensure fresh start for new organization
-        dispatch(clearCompanies());
+      // Clear companies array to ensure fresh start for new organization
+      dispatch(clearCompanies());
 
-        // Update the selected organization
-        dispatch(setSelectedOrganization(organizationToSelect));
+      // Update the selected organization
+      dispatch(setSelectedOrganization(organizationToSelect));
 
-        // Update the user's role to match the selected organization's role
-        const updatedUser = {
-          ...user,
-          role: {
-            id: org.role.id,
-            key: org.role.key,
-            name: org.role.name,
-            permissions: [], // You might need to fetch permissions separately
-          },
+      // Update the user's role to match the selected organization's role
+      const updatedUser = {
+        ...user,
+        role: {
+          id: orgToSelect.role.id,
+          key: orgToSelect.role.key,
+          name: orgToSelect.role.name,
+          permissions: [], // You might need to fetch permissions separately
+        },
+        selectedOrganization: organizationToSelect,
+        newUser: false, // Explicitly set newUser to false
+      };
+
+      dispatch(
+        setUserData({
+          user: updatedUser,
           selectedOrganization: organizationToSelect,
-          newUser: false, // Explicitly set newUser to false
-        };
+        })
+      );
 
-        dispatch(
-          setUserData({
-            user: updatedUser,
-            selectedOrganization: organizationToSelect,
-          })
-        );
+      // Set cookie to indicate organization is selected
+      document.cookie = 'has_selected_organization=true; path=/; SameSite=Lax; Secure';
 
-        // Set cookie to indicate organization is selected
-        document.cookie = 'has_selected_organization=true; path=/; SameSite=Lax; Secure';
-
-        // Always redirect to company selection first, even if we have redirectTo
-        // The company selection page will handle the redirectTo logic
-        console.log('Organization selected, redirecting to company selection');
-        router.push('/company-selection');
-      }, 1500); // 1.5 second delay to show the message
-    } else if (user.organizations.length > 1 && selectedOrganization) {
-      // If user has multiple organizations and one is already selected,
-      // don't auto-redirect but preselect the current one
-      console.log('Multiple organizations found with existing selection, staying on page');
-      setHasAutoSelected(true); // Prevent infinite loop
+      // Always redirect to company selection first, even if we have redirectTo
+      // The company selection page will handle the redirectTo logic
+      console.log('Organization selected, redirecting to company selection');
+      router.push('/company-selection');
     }
-    // If multiple organizations, stay on this page for selection
+    // If multiple organizations without existing selection, stay on this page for selection
   }, [user, hasAutoSelected, selectedOrganization, newUser]);
 
   // Don't auto-preselect from Redux state when user is on organization selection page
@@ -452,27 +506,11 @@ const OrganizationSelectionPage = () => {
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
-        <div className="w-full max-w-2xl rounded-lg border border-gray-200 p-8">
-          {/* Fixed Header */}
-          <div className="mb-8 flex items-center h-8">
-            {isSelectedCompanyNull ? (
-              <div className="h-8"></div>
-            ) : (
-              <button onClick={() => router.back()} className="mr-4">
-                <ArrowLeft className="h-5 w-5 text-gray-500" />
-              </button>
-            )}
-          </div>
-
+        <div className="w-full max-w-2xl rounded-lg p-8">
           {/* Fixed Content Area */}
-          <div className="flex flex-col items-center justify-center space-y-4 py-12 min-h-[200px]">
-            <Loader2 className="h-16 w-16 animate-spin text-gray-400" />
-            <h2 className="text-2xl font-semibold">Loading user data...</h2>
-            <p className="text-gray-500">Please wait while we fetch your information</p>
+          <div className="flex items-center justify-center h-[400px]">
+            <GlobalLoading message="Loading your account" />
           </div>
-
-          {/* Fixed Footer */}
-          <div className="h-8"></div>
         </div>
       </div>
     );
@@ -570,6 +608,9 @@ const OrganizationSelectionPage = () => {
 
   // Determine if back button should be shown
   const shouldShowBackButton = () => {
+    // Never show back button during any loading state
+    if (shouldShowGlobalLoading()) return false;
+
     // Show back button if user came from a page with selected company
     if (!isSelectedCompanyNull) return true;
 
@@ -648,27 +689,29 @@ const OrganizationSelectionPage = () => {
     <div className="flex min-h-screen items-center justify-center bg-white">
       <div
         className={`w-full max-w-2xl rounded-lg p-8 ${
-          isAutoSelecting && hasShownAutoSelectMessage ? '' : 'border-[1.5px] border-gray-200'
+          shouldShowGlobalLoading() ? '' : 'border-[1.5px] border-gray-200'
         }`}
       >
-        {/* Fixed Header */}
-        <div className="mb-8 flex items-center h-8">
-          {shouldShowBackButton() ? (
-            <button onClick={() => router.back()} className="mr-4">
-              <ArrowLeft className="h-5 w-5 text-gray-500" />
-            </button>
-          ) : (
-            <div className="h-8"></div>
-          )}
-        </div>
+        {/* Fixed Header - Only show when not in any loading state */}
+        {!shouldShowGlobalLoading() ? (
+          <div className="mb-8 flex items-center h-8">
+            {shouldShowBackButton() ? (
+              <button onClick={() => router.back()} className="mr-4">
+                <ArrowLeft className="h-5 w-5 text-gray-500" />
+              </button>
+            ) : (
+              <div className="h-8"></div>
+            )}
+          </div>
+        ) : null}
 
         {/* Fixed Content Area */}
         <div className="min-h-[400px]">
-          {isAutoSelecting && hasShownAutoSelectMessage ? (
+          {shouldShowGlobalLoading() ? (
             <div className="flex items-center justify-center h-[400px]">
               <GlobalLoading message="Setting up your organization" />
             </div>
-          ) : (
+          ) : shouldShowMainUI() ? (
             <div className="flex flex-col items-center justify-center space-y-6 py-8">
               <div className="text-center">
                 <h2 className="text-2xl font-semibold mb-2">Select Your Organization</h2>
@@ -699,7 +742,7 @@ const OrganizationSelectionPage = () => {
                             <p className="text-sm text-gray-500">Role: {org.role.name}</p>
                             <p
                               className={`text-sm ${
-                                org.organization.status === 'ACTIVE' ? 'text-[#007AFF]' : 'text-sec'
+                                org.organization.status === 'ACTIVE' ? 'text-[#4CAF50]' : 'text-red-500'
                               }`}
                             >
                               {org.organization.status}
@@ -738,7 +781,7 @@ const OrganizationSelectionPage = () => {
                 </div>
               </div>
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* Fixed Footer */}

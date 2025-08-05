@@ -12,6 +12,7 @@ import { selectIsComponentOpen, toggleComponent } from '@/lib/store/slices/uiSli
 import { CompanyModal } from '@/components/ui/common/CompanyModal';
 import GlobalLoading from '@/components/ui/common/GlobalLoading';
 import { useConsolidationLabel } from '@/hooks/useMultiEntity';
+import RouteAwareLoading from '@/components/ui/common/RouteAwareLoading';
 
 const page = () => {
   const router = useRouter();
