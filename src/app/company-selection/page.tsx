@@ -53,6 +53,12 @@ const CompanySelectionPage = () => {
     return unsubscribe;
   }, [isRehydrated]);
 
+  useEffect(() => {
+    if (selectedOrganization === null) {
+      router.push('/organization-selection');
+    }
+  }, []);
+
   // React Query hook for fetching companies
   const {
     data: companiesData,
@@ -400,13 +406,13 @@ const CompanySelectionPage = () => {
       <div className="w-full max-w-2xl rounded-lg border-[1.5px] border-gray-200 p-8">
         {/* Fixed Header */}
         <div className="mb-8 flex items-center h-8">
-          {shouldShowBackButton() ? (
+          {/* {shouldShowBackButton() ? (
             <button onClick={() => router.back()} className="mr-4">
               <ArrowLeft className="h-5 w-5 text-gray-500" />
             </button>
           ) : (
             <div className="h-8"></div>
-          )}
+          )} */}
         </div>
 
         {/* Fixed Header */}

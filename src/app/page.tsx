@@ -8,6 +8,7 @@ import { useCompanyData } from '@/hooks/query-hooks/useCompany';
 import { useSelector } from 'react-redux';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import { selectIsComponentOpen, toggleComponent } from '@/lib/store/slices/uiSlice';
+
 import {
   selectHasConsolidationFeature,
   selectHasReportingFeature,
@@ -37,8 +38,7 @@ import { store } from '@/lib/store/store';
 import { FeatureIds, FeatureDescriptions, FeatureRoutes } from '@/constants/features';
 import { setPluginInstalledFalse } from '@/lib/store/slices/userSlice';
 import { useConsolidationLabel } from '@/hooks/useMultiEntity';
-import Navbar from '@/components/ui/common/navbar';
-import GlobalLoading from '@/components/ui/common/GlobalLoading';
+import RouteAwareLoading from '@/components/ui/common/RouteAwareLoading';
 
 const HomeInactiveCompanyUI = () => {
   const [isConnecting, setIsConnecting] = useState(false);
@@ -136,24 +136,6 @@ const Page = () => {
   const router = useRouter();
   const isGoogleSheetsInstalled = store.getState().user?.pluginInstalled || false;
   const [isPopupOpen, setIsPopupOpen] = useState(!isGoogleSheetsInstalled);
-  const dispatch = useAppDispatch();
-  const isSidebarCollapsed = useAppSelector((state) => state.ui.isSidebarCollapsed);
-
-  const handleSidebarCollapse = () => {
-    dispatch(toggleComponent({ id: 'sidebar-chat' }));
-  };
-
-  // Initialize sidebar component if it doesn't exist
-  useEffect(() => {
-    dispatch({
-      type: 'ui/initializeComponent',
-      payload: {
-        type: 'sidebar',
-        id: 'sidebar-chat',
-        isOpenFromUrl: true,
-      },
-    });
-  }, [dispatch]);
 
   useClickEventTracking();
 
@@ -176,7 +158,14 @@ const Page = () => {
   // Fetch company data - MUST be called before any early returns
   const { isLoading: isCompanyDataLoading } = useCompanyData(selectedCompanyId);
 
-  // If no company is selected, show the inactive company UI
+  // Redirect to reports page when user reaches root route - MUST be called before any early returns
+  useEffect(() => {
+    if (selectedCompany && !isCompanyInactive && !isCompanyDataLoading) {
+      router.replace('/reports');
+    }
+  }, [selectedCompany, isCompanyInactive, isCompanyDataLoading, router]);
+
+  // NOW we can do conditional logic after all hooks are called
   if (!selectedCompany) {
     return <HomeInactiveCompanyUI />;
   }
@@ -185,13 +174,6 @@ const Page = () => {
   if (isCompanyInactive) {
     return <HomeInactiveCompanyUI />;
   }
-
-  // Redirect to reports page when user reaches root route
-  useEffect(() => {
-    if (selectedCompany && !isCompanyInactive && !isCompanyDataLoading) {
-      router.replace('/reports');
-    }
-  }, [selectedCompany, isCompanyInactive, isCompanyDataLoading, router]);
 
   const handleNavigation = (href: string) => {
     router.push(href);
@@ -261,26 +243,7 @@ const Page = () => {
     },
   ];
 
-  return (
-    <div className="flex select-none h-screen bg-slate-100 overflow-hidden">
-      <Sidebar isCollapsed={isSidebarCollapsed} />
-      <div className="flex-1 flex flex-col overflow-x-hidden ml-0">
-        {/* Header */}
-        <Navbar
-          title={'Reports'}
-          isCollapsed={isSidebarCollapsed}
-          className="!h-[3.8rem]"
-          collpaseSidebar={handleSidebarCollapse}
-        />
-
-        {/* Main Content */}
-        <main className="flex-1 overflow-auto flex items-center justify-center">
-          <GlobalLoading message="Redirecting to Reports..." />
-        </main>
-      </div>
-      <CompanyModal />
-    </div>
-  );
+  return <RouteAwareLoading />;
 };
 
 export default Page;

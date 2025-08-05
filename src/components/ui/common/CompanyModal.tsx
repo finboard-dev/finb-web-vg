@@ -231,7 +231,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
         onClick={handleClick}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`focus:outline-none transition-opacity ${className}`}
+        className={`focus:outline-none ring-0 transition-opacity ${className}`}
       >
         <Image src={isHovered ? config.hover : config.default} alt="Connect to QuickBooks" className="block" />
       </button>
@@ -540,7 +540,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
         <div className="flex w-full px-4 py-2 border-t border-b border-gray-200 bg-white gap-2 relative">
           <button
             onClick={() => setShowQuickBooksPopup((prev) => !prev)}
-            className="flex-1 px-2 py-1.5 bg-primary text-white rounded-md font-medium text-xs cursor-pointer transition-colors shadow-sm border flex items-center justify-center"
+            className="flex-1 px-2 py-1.5 bg-primary text-white rounded-md font-medium text-xs cursor-pointer transition-colors shadow-sm border flex items-center justify-center ring-0 focus:outline-none"
           >
             + New Company
           </button>
@@ -566,7 +566,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
           )}
           <button
             onClick={() => setCurrentPage('create-multi-entity')}
-            className="flex-1 px-2 py-1.5 bg-gray-50 text-gray-800 rounded-md font-medium text-xs hover:bg-gray-100 transition-colors border border-gray-300 flex items-center justify-center"
+            className="flex-1 px-2 py-1.5 bg-gray-50 text-gray-800 rounded-md font-medium text-xs hover:bg-gray-100 transition-colors border border-gray-300 flex items-center justify-center ring-0 focus:outline-none"
           >
             + New Group
           </button>
@@ -624,7 +624,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
                                 e.stopPropagation();
                                 handleDisconnectQuickBooks(company.id);
                               }}
-                              className="text-xs text-red-600 hover:text-red-800 border border-gray-300 rounded px-2 py-1"
+                              className="text-xs text-red-600 hover:text-red-800 border border-gray-300 rounded px-2 py-1 ring-0 focus:outline-none"
                               disabled={disconnectingCompanyId === company.id || isSwitching}
                             >
                               {disconnectingCompanyId === company.id ? 'Disconnecting...' : 'Disconnect'}
@@ -636,7 +636,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
                               e.stopPropagation();
                               setConnectPopupCompanyId(company.id);
                             }}
-                            className="text-xs text-white bg-green-600 hover:bg-green-700 rounded px-2 py-1 border border-green-700"
+                            className="text-xs text-white bg-green-600 hover:bg-green-700 rounded px-2 py-1 border border-green-700 ring-0 focus:outline-none"
                             disabled={isSwitching}
                           >
                             Connect
@@ -713,7 +713,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
                           e.stopPropagation();
                           handleDeleteMultiEntity(company.id);
                         }}
-                        className="text-xs text-red-600 hover:text-red-800 px-2 py-1 border border-gray-300 rounded hover:bg-red-50 transition-colors cursor-pointer"
+                        className="text-xs text-red-600 hover:text-red-800 px-2 py-1 border border-gray-300 rounded hover:bg-red-50 transition-colors cursor-pointer ring-0 focus:outline-none"
                         disabled={
                           deleteMultiEntityMutation.isPending && deleteMultiEntityMutation.variables === company.id
                         }
@@ -817,7 +817,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
         <div className="flex justify-end gap-2">
           <button
             onClick={() => setCurrentPage('main')}
-            className="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-900 border border-gray-300 rounded-md cursor-pointer"
+            className="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-900 border border-gray-300 rounded-md cursor-pointer ring-0 focus:outline-none"
           >
             Cancel
           </button>
@@ -826,7 +826,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
             disabled={
               createMultiEntityMutation.isPending || !createForm.company_name.trim() || selectedSubEntities.length === 0
             }
-            className="px-3 py-1.5 bg-gray-800 text-white text-xs rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 bg-gray-800 text-white text-xs rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed ring-0 focus:outline-none"
           >
             {createMultiEntityMutation.isPending ? 'Creating...' : 'Create Group'}
           </button>
@@ -892,14 +892,14 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
           <DialogFooter className="flex gap-2">
             <button
               onClick={() => setShowDeleteConfirmation(false)}
-              className="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-900 border border-gray-300 rounded-md cursor-pointer"
+              className="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-900 border border-gray-300 rounded-md cursor-pointer ring-0 focus:outline-none"
             >
               Cancel
             </button>
             <button
               onClick={confirmDeleteMultiEntity}
               disabled={deleteMultiEntityMutation.isPending}
-              className="px-3 py-1.5 bg-red-600 text-white text-xs rounded-md hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 bg-red-600 text-white text-xs rounded-md hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed ring-0 focus:outline-none"
             >
               {deleteMultiEntityMutation.isPending ? 'Deleting...' : 'Delete'}
             </button>

@@ -354,6 +354,15 @@ const userSlice = createSlice({
 
       state.pluginInstalled = false;
     },
+
+    setSelectedOrganizationNull: (state) => {
+      if (state === null) {
+        console.error("State is null in setSelectedOrganizationNull reducer");
+        return initialState;
+      }
+
+      state.selectedOrganization = null;
+    },
   },
 });
 
@@ -370,6 +379,7 @@ export const {
   updateOrganizationName,
   setNewUserFalse,
   setPluginInstalledFalse,
+  setSelectedOrganizationNull,
 } = userSlice.actions;
 
 export const selectedCompanyId = (state: { user: UserState }) =>
