@@ -14,6 +14,8 @@ import { useCompanyData } from '@/hooks/query-hooks/useCompany';
 import { useSelector } from 'react-redux';
 import LoadingAnimation from '@/components/ui/common/GlobalLoading';
 import RouteAwareLoading from '@/components/ui/common/RouteAwareLoading';
+import { Button } from '@/components/ui/button';
+import router from 'next/router';
 // import LoadingAnimation from "@/components/ui/common/GlobalLoading";
 
 // Format date strings for display in the table
@@ -102,10 +104,23 @@ export default function ReportsPage() {
   );
 
   const renderEmptyState = () => (
-    <tr>
-      <td colSpan={7} className="py-12 px-6 text-center">
-        <p className="text-sm text-gray-500 mb-1">No reports created</p>
-        <p className="text-xs text-gray-400">Reports will appear here once they are created</p>
+    <tr className="h-[50vh] w-full">
+      <td colSpan={7} className="h-full">
+        <div className="flex flex-col items-center justify-center h-full gap-4">
+          <div className="text-center">
+            <p className="text-sm text-gray-500 mb-1">No reports created</p>
+            <p className="text-xs text-gray-400">Reports will appear here once they are created</p>
+          </div>
+          <div className="flex justify-center items-center">
+            <Button
+              onClick={() => window.open('https://sheets.new', '_blank')}
+              size={'default'}
+              className="bg-primary text-white"
+            >
+              Go to Sheets
+            </Button>
+          </div>
+        </div>
       </td>
     </tr>
   );

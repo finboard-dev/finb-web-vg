@@ -337,6 +337,68 @@ const userSlice = createSlice({
       // The top-level selectedOrganization is the single source of truth
     },
 
+    updateOrganizationData: (state, action: PayloadAction<{ 
+      id: string; 
+      name: string; 
+      status: string; 
+      enabledFeatures?: string[];
+      billingEmail?: string;
+      contactEmail?: string;
+      role: { id: string; key: string; name: string; };
+    }>) => {
+      if (!action.payload || !action.payload.id) {
+        console.error("Invalid organization data update payload");
+        return;
+      }
+
+      console.log("Updating organization data:", action.payload);
+
+      // Update the selected organization if it matches
+      if (state.selectedOrganization && state.selectedOrganization.id === action.payload.id) {
+        state.selectedOrganization = {
+          ...state.selectedOrganization,
+          name: action.payload.name,
+          status: action.payload.status,
+          enabledFeatures: action.payload.enabledFeatures || [],
+          billingEmail: action.payload.billingEmail,
+          contactEmail: action.payload.contactEmail,
+          role: {
+            id: action.payload.role.id,
+            name: action.payload.role.name,
+            permissions: [],
+          },
+        };
+        console.log("Updated selectedOrganization:", state.selectedOrganization);
+      }
+
+      // Update the organization in user's organizations array if it exists
+      if (state.user && state.user.organizations) {
+        state.user.organizations = state.user.organizations.map(org => {
+          if (org.organization.id === action.payload.id) {
+            const updatedOrg = {
+              ...org,
+              organization: {
+                ...org.organization,
+                name: action.payload.name,
+                status: action.payload.status,
+                enabledFeatures: action.payload.enabledFeatures || [],
+                billingEmail: action.payload.billingEmail,
+                contactEmail: action.payload.contactEmail,
+              },
+              role: {
+                id: action.payload.role.id,
+                key: action.payload.role.key,
+                name: action.payload.role.name,
+              },
+            };
+            console.log("Updated organization in user.organizations:", updatedOrg);
+            return updatedOrg;
+          }
+          return org;
+        });
+      }
+    },
+
     setNewUserFalse: (state) => {
       if (state === null) {
         console.error("State is null in setNewUserFalse reducer");
@@ -377,6 +439,7 @@ export const {
   setCompanies,
   addCompany,
   updateOrganizationName,
+  updateOrganizationData,
   setNewUserFalse,
   setPluginInstalledFalse,
   setSelectedOrganizationNull,

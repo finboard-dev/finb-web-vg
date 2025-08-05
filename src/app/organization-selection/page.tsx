@@ -8,7 +8,7 @@ import {
   setUserData,
   clearCompanies,
   selectRedirectTo,
-  updateOrganizationName,
+  updateOrganizationData,
 } from '@/lib/store/slices/userSlice';
 import { Plus, ArrowLeft, Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -226,55 +226,63 @@ const OrganizationSelectionPage = () => {
         // Check if this organization already exists in the user's organizations
         const existingOrgIndex = user?.organizations?.findIndex((org) => org.organization.id === newOrganization.id);
 
-        let updatedOrganizations = user?.organizations || [];
+        console.log('Before update - existingOrgIndex:', existingOrgIndex);
+        console.log('Before update - user organizations:', user?.organizations);
+        console.log('Before update - newOrganization:', newOrganization);
 
         if (existingOrgIndex !== undefined && existingOrgIndex !== -1) {
-          // Update existing organization with new name and data
-          updatedOrganizations[existingOrgIndex] = {
-            organization: newOrganization,
-            role: newRole,
-          };
-          console.log('Updated existing organization:', newOrganization.name);
+          // Use the new updateOrganizationData action to properly update the Redux store
+          dispatch(
+            updateOrganizationData({
+              id: newOrganization.id,
+              name: newOrganization.name,
+              status: newOrganization.status,
+              enabledFeatures: newOrganization.enabledFeatures,
+              billingEmail: newOrganization.billingEmail,
+              contactEmail: newOrganization.contactEmail,
+              role: newRole,
+            })
+          );
+          console.log('Updated existing organization using updateOrganizationData:', newOrganization.name);
         } else {
           // Add new organization to the array
-          updatedOrganizations = [
-            ...updatedOrganizations,
+          const updatedOrganizations = [
+            ...(user?.organizations || []),
             {
               organization: newOrganization,
               role: newRole,
             },
           ];
           console.log('Added new organization:', newOrganization.name);
+
+          // Update the user's role to match the new organization's role
+          const updatedUser = user
+            ? {
+                ...user,
+                role: {
+                  id: newRole.id,
+                  key: newRole.key,
+                  name: newRole.name,
+                  permissions: [],
+                },
+                selectedOrganization: organizationToSelect,
+                organizations: updatedOrganizations,
+                newUser: false,
+              }
+            : null;
+
+          if (updatedUser) {
+            dispatch(
+              setUserData({
+                user: updatedUser,
+                selectedOrganization: organizationToSelect,
+              })
+            );
+          }
         }
 
         // Update the selected organization
         dispatch(setSelectedOrganization(organizationToSelect));
-
-        // Update the user's role to match the new organization's role
-        const updatedUser = user
-          ? {
-              ...user,
-              role: {
-                id: newRole.id,
-                key: newRole.key,
-                name: newRole.name,
-                permissions: [], // You might need to fetch permissions separately
-              },
-              selectedOrganization: organizationToSelect,
-              organizations: updatedOrganizations,
-              newUser: false, // Explicitly set newUser to false
-            }
-          : null;
-
-        if (updatedUser) {
-          console.log('Calling setUserData with updatedUser.newUser:', updatedUser.newUser);
-          dispatch(
-            setUserData({
-              user: updatedUser,
-              selectedOrganization: organizationToSelect,
-            })
-          );
-        }
 
         // Set cookie to indicate organization is selected
         document.cookie = 'has_selected_organization=true; path=/; SameSite=Lax; Secure';
@@ -444,49 +452,54 @@ const OrganizationSelectionPage = () => {
                 (org) => org.organization.id === newOrganization.id
               );
 
-              let updatedOrganizations = user?.organizations || [];
-
               if (existingOrgIndex !== undefined && existingOrgIndex !== -1) {
-                // Update existing organization with new name and data
-                updatedOrganizations[existingOrgIndex] = {
-                  organization: newOrganization,
-                  role: newRole,
-                };
-                console.log('Updated existing organization:', newOrganization.name);
+                // Use the new updateOrganizationData action to properly update the Redux store
+                dispatch(
+                  updateOrganizationData({
+                    id: newOrganization.id,
+                    name: newOrganization.name,
+                    status: newOrganization.status,
+                    enabledFeatures: newOrganization.enabledFeatures,
+                    billingEmail: newOrganization.billingEmail,
+                    contactEmail: newOrganization.contactEmail,
+                    role: newRole,
+                  })
+                );
+                console.log('Updated existing organization using updateOrganizationData:', newOrganization.name);
               } else {
                 // Add new organization to the array
-                updatedOrganizations = [
-                  ...updatedOrganizations,
+                const updatedOrganizations = [
+                  ...(user?.organizations || []),
                   {
                     organization: newOrganization,
                     role: newRole,
                   },
                 ];
                 console.log('Added new organization:', newOrganization.name);
-              }
 
-              const updatedUser = user
-                ? {
-                    ...user,
-                    role: {
-                      id: newRole.id,
-                      key: newRole.key,
-                      name: newRole.name,
-                      permissions: [],
-                    },
-                    selectedOrganization: organizationToSelect,
-                    organizations: updatedOrganizations,
-                    newUser: false,
-                  }
-                : null;
+                const updatedUser = user
+                  ? {
+                      ...user,
+                      role: {
+                        id: newRole.id,
+                        key: newRole.key,
+                        name: newRole.name,
+                        permissions: [],
+                      },
+                      selectedOrganization: organizationToSelect,
+                      organizations: updatedOrganizations,
+                      newUser: false,
+                    }
+                  : null;
 
-              if (updatedUser) {
-                dispatch(
-                  setUserData({
-                    user: updatedUser,
-                    selectedOrganization: organizationToSelect,
-                  })
-                );
+                if (updatedUser) {
+                  dispatch(
+                    setUserData({
+                      user: updatedUser,
+                      selectedOrganization: organizationToSelect,
+                    })
+                  );
+                }
               }
 
               document.cookie = 'has_selected_organization=true; path=/; SameSite=Lax; Secure';
