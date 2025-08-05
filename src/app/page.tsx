@@ -243,7 +243,7 @@ const Page = () => {
     },
   ];
 
-  return <RouteAwareLoading />;
+  return <RouteAwareLoading manualTitle="Reports" />;
 };
 
 export default Page;

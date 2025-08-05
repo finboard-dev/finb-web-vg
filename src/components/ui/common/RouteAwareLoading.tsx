@@ -10,7 +10,7 @@ import { useEffect } from 'react';
 import { useRouteInfo } from '@/hooks/useRouteInfo';
 import { useParams, usePathname } from 'next/navigation';
 
-const RouteAwareLoading = () => {
+const RouteAwareLoading = ({ manualTitle }: { manualTitle?: string }) => {
   const pathname = usePathname();
   const params = useParams();
   const dispatch = useAppDispatch();
@@ -43,7 +43,7 @@ const RouteAwareLoading = () => {
       <div className="flex-1 flex flex-col overflow-x-hidden ml-0">
         {/* Header */}
         <Navbar
-          title={routeInfo.title}
+          title={manualTitle || routeInfo.title}
           isCollapsed={isSidebarCollapsed}
           className="!h-[3.8rem]"
           collpaseSidebar={handleSidebarCollapse}
