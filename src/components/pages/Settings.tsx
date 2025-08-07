@@ -17,10 +17,13 @@ import connectToQuickBooksHoverMed from '@/../public/buttons/Connect_to_QuickBoo
 import connectToQuickBooksHoverSmall from '@/../public/buttons/Connect_to_QuickBooks_buttons/Connect_to_QuickBooks_English/Connect_to_QuickBooks_SVG/C2QB_green_btn_short_hover.svg';
 import connectToQuickbooksSmall from '@/../public/buttons/Connect_to_QuickBooks_buttons/Connect_to_QuickBooks_English/Connect_to_QuickBooks_SVG/C2QB_green_btn_short_default.svg';
 import { toast } from 'sonner';
-import { Search, ChevronDown, Trash2, X, Mail } from 'lucide-react';
+import { Search, ChevronDown, Trash2, X, Mail, Upload, Edit2, MapPin, Copy } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { EditableField } from '@/components/ui/editable-field';
+import { ReadOnlyField } from '@/components/ui/read-only-field';
+import { TagList } from '@/components/ui/tag-list';
 import {
   Dialog as AlertDialog,
   DialogContent as AlertDialogContent,
@@ -488,175 +491,176 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   const renderOrganization = () => {
     const selectedOrganization = store.getState().user.selectedOrganization;
     const userData = store.getState().user.user;
-    const organizations = userData?.organizations || [];
 
-    const handleEditOrgName = () => {
-      if (selectedOrganization) {
-        setOrgNameDraft(selectedOrganization.name);
-        setIsEditingOrgName(true);
+    const handleSaveOrgName = async (newName: string) => {
+      if (!selectedOrganization) {
+        throw new Error('No organization selected');
       }
+
+      await updateOrgNameMutation.mutateAsync({
+        organizationId: selectedOrganization.id,
+        updates: {
+          name: newName,
+        },
+      });
+      toast.success('Organization name updated successfully!');
     };
 
-    const handleSaveOrgName = async () => {
-      if (!selectedOrganization || !orgNameDraft.trim()) {
-        toast.error('Please enter a valid organization name');
-        return;
+    const handleSaveLegalName = async (legalName: string) => {
+      if (!selectedOrganization) {
+        throw new Error('No organization selected');
       }
 
+      await updateOrgNameMutation.mutateAsync({
+        organizationId: selectedOrganization.id,
+        updates: {
+          legal_name: legalName,
+        },
+      });
+      toast.success('Legal name updated successfully!');
+    };
+
+    const handleSaveContactEmail = async (email: string) => {
+      if (!selectedOrganization) {
+        throw new Error('No organization selected');
+      }
+
+      await updateOrgNameMutation.mutateAsync({
+        organizationId: selectedOrganization.id,
+        updates: {
+          contact_email: email,
+        },
+      });
+      toast.success('Contact email updated successfully!');
+    };
+
+    const handleSaveBillingEmail = async (email: string) => {
+      if (!selectedOrganization) {
+        throw new Error('No organization selected');
+      }
+
+      await updateOrgNameMutation.mutateAsync({
+        organizationId: selectedOrganization.id,
+        updates: {
+          billing_email: email,
+        },
+      });
+      toast.success('Billing email updated successfully!');
+    };
+
+    const handleCopyId = async () => {
+      if (!selectedOrganization) return;
       try {
-        await updateOrgNameMutation.mutateAsync({
-          organizationId: selectedOrganization.id,
-          name: orgNameDraft.trim(),
-        });
-        toast.success('Organization name updated successfully!');
-        setIsEditingOrgName(false);
-        setOrgNameDraft('');
-      } catch (error: any) {
-        toast.error(error?.message || 'Failed to update organization name');
+        await navigator.clipboard.writeText(selectedOrganization.id);
+        toast.success('Organization ID copied to clipboard!');
+      } catch (err) {
+        toast.error('Failed to copy ID to clipboard');
       }
     };
 
-    const handleCancelEdit = () => {
-      setIsEditingOrgName(false);
-      setOrgNameDraft('');
-    };
+    if (!selectedOrganization) {
+      return (
+        <div className="text-center py-8">
+          <p className="text-gray-500">No organization selected</p>
+        </div>
+      );
+    }
 
     return (
-      <div className="space-y-6">
-        {/* Current Organization Card */}
-        <Card className="border-gray-200">
-          {/* <CardHeader>
-            <CardTitle className="text-xl font-semibold">Current Organization</CardTitle>
-            <CardDescription className="text-gray-500">Manage your current organization settings</CardDescription>
-          </CardHeader> */}
-          <CardContent>
-            {selectedOrganization ? (
-              <div className="space-y-6">
-                {/* Organization Name Section */}
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-medium text-gray-900">Organization Name</h3>
-                  </div>
+      <Card className="border-gray-200 bg-white shadow-sm w-full">
+        <CardHeader className="bg-white border-b border-gray-100 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-xl font-semibold text-gray-900">Organization Profile</CardTitle>
+              <CardDescription className="text-gray-500 text-sm">
+                Manage your organization's profile and settings
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-500">ID: {selectedOrganization.id}</span>
+              <button
+                onClick={handleCopyId}
+                className="p-1 hover:bg-gray-100 rounded-md transition-colors"
+                title="Copy ID"
+              >
+                <Copy className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+              </button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="bg-white px-6 pt-4 pb-6">
+            <div className="space-y-0">
+              {/* Organization Name */}
+              <EditableField
+                label="Organization Name"
+                value={selectedOrganization.name}
+                onSave={handleSaveOrgName}
+                isLoading={updateOrgNameMutation.isPending}
+                required
+                placeholder="Enter organization name"
+              />
 
-                  {isEditingOrgName ? (
-                    <div className="inline-flex items-center gap-3 bg-white border border-gray-300 rounded-lg px-4 py-3">
-                      <input
-                        type="text"
-                        value={orgNameDraft}
-                        onChange={(e) => setOrgNameDraft(e.target.value)}
-                        className="w-80 bg-transparent border-none outline-none text-gray-900 placeholder-gray-400 font-medium"
-                        placeholder="Enter organization name"
-                        autoFocus
-                        maxLength={64}
-                      />
-                      <div className="flex items-center gap-2">
-                        <Button
-                          onClick={handleSaveOrgName}
-                          disabled={updateOrgNameMutation.isPending}
-                          size="sm"
-                          className="bg-gray-800 hover:bg-gray-900 text-white px-3 py-1 h-8"
-                        >
-                          {updateOrgNameMutation.isPending ? (
-                            <div className="flex items-center gap-1">
-                              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
-                              <span className="text-xs">Saving</span>
-                            </div>
-                          ) : (
-                            <span className="text-xs">Save</span>
-                          )}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={handleCancelEdit}
-                          disabled={updateOrgNameMutation.isPending}
-                          size="sm"
-                          className="text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-1 h-8"
-                        >
-                          <span className="text-xs">Cancel</span>
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="inline-flex items-center gap-3 bg-white border border-gray-300 rounded-lg px-4 py-3">
-                      <span className="w-80 text-gray-900 font-medium">{selectedOrganization.name}</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleEditOrgName}
-                        className="text-gray-500 hover:text-gray-700 p-1 h-8 w-8"
-                      >
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                          />
-                        </svg>
-                      </Button>
-                    </div>
-                  )}
+              {/* Legal Name */}
+              <EditableField
+                label="Legal Name"
+                value={selectedOrganization.legalName || selectedOrganization.name || ''}
+                
+                onSave={handleSaveLegalName}
+                required
+                isLoading={updateOrgNameMutation.isPending}
+                placeholder="Enter legal name"
+              />
+
+              {/* Contact Email */}
+              <EditableField
+                label="Contact Email"
+                value={selectedOrganization.contactEmail || ''}
+                onSave={handleSaveContactEmail}
+                required
+                isLoading={updateOrgNameMutation.isPending}
+                placeholder="Enter contact email"
+              />
+
+              {/* Billing Email */}
+              <EditableField
+                label="Billing Email"
+                value={selectedOrganization.billingEmail || ''}
+                onSave={handleSaveBillingEmail}
+                required
+                isLoading={updateOrgNameMutation.isPending}
+                placeholder="Enter billing email"
+              />
+
+              {/* Status - Read Only */}
+              <ReadOnlyField
+                label="Status"
+                value={
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        selectedOrganization.status === 'ACTIVE' ? 'bg-green-500' : 'bg-gray-400'
+                      }`}
+                    />
+                    <span className="text-sm text-gray-900 capitalize">
+                      {selectedOrganization.status.toLowerCase()}
+                    </span>
+                  </div>
+                }
+              />
+
+              {/* Enabled Features - Read Only */}
+              <div className="flex items-start justify-between py-4 border-b border-gray-100 last:border-b-0">
+                <div className="w-48 flex-shrink-0 pt-2">
+                  <label className="text-sm font-medium text-gray-900">Enabled Features</label>
                 </div>
-
-                {/* Organization Details */}
-                <div className="border-t border-gray-200 pt-6">
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">Organization Details</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-1">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Status</p>
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-2 h-2 rounded-full ${
-                            selectedOrganization.status === 'ACTIVE' ? 'bg-green-500' : 'bg-gray-400'
-                          }`}
-                        ></div>
-                        <span className="text-sm text-gray-900 capitalize">
-                          {selectedOrganization.status.toLowerCase()}
-                        </span>
-                      </div>
-                    </div>
-                    {/* <div className="space-y-1">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Your Role</p>
-                      <p className="text-sm text-gray-900">{selectedOrganization.role?.name || 'Not specified'}</p>
-                    </div> */}
-                    {selectedOrganization.enabledFeatures && selectedOrganization.enabledFeatures.length > 0 && (
-                      <div className="space-y-1">
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">Enabled Features</p>
-                        <div className="flex flex-wrap gap-1">
-                          {selectedOrganization.enabledFeatures.map((feature) => (
-                            <span
-                              key={feature}
-                              className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
-                            >
-                              {feature}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {selectedOrganization.billingEmail && (
-                      <div className="space-y-1">
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">Billing Email</p>
-                        <p className="text-sm text-gray-900">{selectedOrganization.billingEmail}</p>
-                      </div>
-                    )}
-                    {selectedOrganization.contactEmail && (
-                      <div className="space-y-1">
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">Contact Email</p>
-                        <p className="text-sm text-gray-900">{selectedOrganization.contactEmail}</p>
-                      </div>
-                    )}
-                  </div>
+                
+                <div className="flex-1 max-w-md">
+                  <TagList tags={selectedOrganization.enabledFeatures || []} />
                 </div>
               </div>
-            ) : (
-              <div className="text-center py-8">
-                <p className="text-gray-500">No organization selected</p>
-              </div>
-            )}
+            </div>
           </CardContent>
         </Card>
-      </div>
     );
   };
 

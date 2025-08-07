@@ -31,6 +31,7 @@ function CallbackHandler() {
     return {
       id: orgData.id,
       name: orgData.name,
+      legalName: orgData.legalName,
       status: orgData.status,
       enabledFeatures: orgData.enabledFeatures || [],
       billingEmail: orgData.billingEmail,

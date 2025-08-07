@@ -26,6 +26,7 @@ interface LoginResponse {
       organization: {
         id: string;
         name: string;
+        legalName?: string;
         status: string;
         enabledFeatures?: string[];
         billingEmail?: string;
