@@ -22,9 +22,9 @@ const ChatSettingsPage = () => {
   const section = searchParams.get('section');
 
   useEffect(() => {
-    // If no section parameter is provided, redirect to users-roles section
+    // If no section parameter is provided, redirect to organization section
     if (!section) {
-      window.location.href = '/settings?section=users-roles';
+      window.location.href = '/settings?section=organization';
     }
   }, [section]);
 
@@ -54,8 +54,8 @@ const ChatSettingsPage = () => {
     if (section && ['data-connections', 'profile', 'security', 'users-roles', 'organization'].includes(section)) {
       dispatch(setActiveSettingsSection(section as any));
     } else {
-      // Default to data-connections if no section specified
-      dispatch(setActiveSettingsSection('users-roles'));
+      // Default to organization if no section specified
+      dispatch(setActiveSettingsSection('organization'));
     }
 
     // Ensure we're in settings view

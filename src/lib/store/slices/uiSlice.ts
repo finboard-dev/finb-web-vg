@@ -19,7 +19,7 @@ interface UIState {
 const initialState: UIState = {
   components: {},
   mainContent: "chat",
-  activeSettingsSection: "users-roles", // Default to data-connections
+  activeSettingsSection: "organization", // Default to organization
   isSidebarCollapsed: false,
 };
 

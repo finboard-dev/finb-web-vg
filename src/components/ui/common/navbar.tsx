@@ -38,6 +38,7 @@ import { logout } from '@/lib/api/logout';
 import { clearBearerToken } from '@/lib/auth/tokenUtils';
 import { toast } from 'sonner';
 import { useClearReduxState } from '@/hooks/useClearReduxState';
+import { BookDemoButton } from '@/components/ui/book-demo-button';
 
 interface NavbarProps {
   className?: string;
@@ -116,8 +117,12 @@ const Navbar: FC<NavbarProps> = ({
       <div className="hidden lg:flex items-center flex-1 max-w-md mx-8"></div>
 
       {/* Right Section - Actions and User */}
-      <div className="flex items-center gap-12">
+      <div className="flex items-center gap-4">
         <div>{children}</div>
+        
+        {/* Book Demo Button */}
+        <BookDemoButton />
+        
         {/* User Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -217,7 +222,7 @@ const Navbar: FC<NavbarProps> = ({
             {/* Menu Items */}
             <div className="p-2">
               <DropdownMenuItem
-                onClick={() => router.push('/settings?section=users-roles')}
+                onClick={() => router.push('/settings?section=organization')}
                 className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus-visible:ring-0 focus-visible:border-0 rounded-md"
               >
                 <Settings className="h-4 w-4 text-gray-500" />

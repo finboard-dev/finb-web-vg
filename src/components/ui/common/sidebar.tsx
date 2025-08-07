@@ -276,7 +276,7 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
             key={item.id}
             variant="link"
             isCollapsed={isCollapsed}
-            onClick={() => router.push('/settings?section=users-roles')}
+            onClick={() => router.push('/settings?section=organization')}
             isActive={pathname.includes('/settings')}
           >
             {item.label}

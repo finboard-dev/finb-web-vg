@@ -47,8 +47,8 @@ const ChatSettingsPage = () => {
     if (section && ['data-connections', 'profile', 'security', 'users-roles', 'organization'].includes(section)) {
       dispatch(setActiveSettingsSection(section as any));
     } else {
-      // Default to data-connections if no section specified
-      dispatch(setActiveSettingsSection('users-roles'));
+      // Default to organization if no section specified
+      dispatch(setActiveSettingsSection('organization'));
     }
 
     // Ensure we're in settings view
