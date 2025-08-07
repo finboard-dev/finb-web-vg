@@ -13,6 +13,10 @@ import {
 } from '@/lib/store/slices/userSlice';
 import { fetcher } from '@/lib/axios/config';
 import { Building2, Plus, ArrowLeft, Loader2, User, User2, Check } from 'lucide-react';
+import { CompanyCard } from '@/components/CompanyCard';
+import { AddCompanyDialog } from '@/components/AddCompanyDialog';
+import { CompanyActionButtons } from '@/components/CompanyActionButtons';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { initAddQuickBookAccount } from '@/lib/api/intuitService';
 import connectToQuickbooksButton from '@/../public/buttons/Connect_to_QuickBooks_buttons/Connect_to_QuickBooks_English/Connect_to_QuickBooks_SVG/C2QB_green_btn_short_default.svg';
 import connectToQuickBooksHover from '@/../public/buttons/Connect_to_QuickBooks_buttons/Connect_to_QuickBooks_English/Connect_to_QuickBooks_SVG/C2QB_green_btn_short_hover.svg';
@@ -95,7 +99,7 @@ const CompanySelectionPage = () => {
   // Get companies from API data
   const companies = getCompaniesFromResponse(companiesData);
 
-  // Update companies in Redux state when data is fetched
+  // Update companies in Redux state when data is fetched and set default selection
   useEffect(() => {
     if (companiesData && !isLoadingCompanies) {
       // Clear existing companies and populate with fresh API data
@@ -111,8 +115,15 @@ const CompanySelectionPage = () => {
       });
 
       dispatch(setCompanies(mappedCompanies));
+
+      // Auto-select the first company if no company is currently selected and we have companies
+      if (mappedCompanies.length > 0 && !selectedCompanyId && !selectedCompany) {
+        const firstCompany = mappedCompanies[0];
+        console.log('Auto-selecting first company:', firstCompany.companyName);
+        setSelectedCompanyId(firstCompany.id);
+      }
     }
-  }, [companiesData, isLoadingCompanies, dispatch, companies]);
+  }, [companiesData, isLoadingCompanies, dispatch, companies, selectedCompanyId, selectedCompany]);
 
   // Auto-selection logic for single company
   useEffect(() => {
@@ -400,156 +411,115 @@ const CompanySelectionPage = () => {
     shouldShowGlobalLoading: shouldShowGlobalLoading(),
   });
 
-  // Main company selection UI (only shows for multiple companies)
+  const handleDisconnect = async () => {
+    // TODO: Implement disconnect functionality
+    console.log('Disconnect company:', selectedCompanyId);
+  };
+
+  const selectedCompanyData = companies.find((company: any) => company.id === selectedCompanyId);
+
+  // Main company selection UI
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white">
-      <div className="w-full max-w-2xl rounded-lg border-[1.5px] border-gray-200 p-8">
-        {/* Fixed Header */}
-        <div className="mb-8 flex items-center h-8">
-          {/* {shouldShowBackButton() ? (
-            <button onClick={() => router.back()} className="mr-4">
-              <ArrowLeft className="h-5 w-5 text-gray-500" />
-            </button>
-          ) : (
-            <div className="h-8"></div>
-          )} */}
-        </div>
-
-        {/* Fixed Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <div className={'space-y-4'}>
-            <h2 className="text-2xl font-semibold">Select a company</h2>
-            <p className="text-gray-500">Choose from connected company</p>
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="w-full max-w-3xl mx-auto h-[calc(100vh-3rem)] rounded-xl border border-gray-200 bg-white p-6 shadow-sm flex flex-col">
+        {/* Header */}
+        <div className="mb-6 flex items-center justify-between flex-shrink-0">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold text-gray-900">Select a company</h1>
+            <p className="text-gray-600 text-sm">Choose from connected companies or add a new one</p>
           </div>
 
-          <div className="rounded-md border max-h-fit border-gray-200 px-3 py-1.5 text-sm">
-            <span className="flex items-center gap-1.5">
-              <span className="h-4 w-4">
-                <User2 className="h-4 w-4" />
+          <div className="flex items-center gap-3">
+            <AddCompanyDialog 
+              onAddQuickBooks={handleAddQuickBooks}
+              isAddingQuickBooks={isAddingQuickBooks}
+            />
+            <div className="rounded-lg border border-gray-200 px-3 py-2 text-sm">
+              <span className="flex items-center gap-2">
+                <User2 className="h-4 w-4 text-gray-500" />
+                {user?.email}
               </span>
-              {user?.email}
-            </span>
+            </div>
           </div>
         </div>
 
-        {error && <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-500">{error}</div>}
+        {error && (
+          <div className="mb-6 rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-200">
+            {error}
+          </div>
+        )}
+        
         {companiesError && (
-          <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-500">
+          <div className="mb-6 rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-200">
             Failed to load companies: {companiesError.message}
           </div>
         )}
 
-        {/* Fixed Content Area */}
-        <div className="min-h-[400px]">
+        {/* Content Area */}
+        <div className="flex flex-col flex-1 min-h-0">
           {companiesError ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="mb-4 rounded-md bg-red-50 p-4 text-center">
+            <div className="flex flex-col items-center justify-center flex-1">
+              <div className="text-center">
                 <h3 className="text-lg font-semibold text-red-700 mb-2">Failed to load companies</h3>
-                <p className="text-red-600 text-sm mb-4">
+                <p className="text-red-600 text-sm mb-6">
                   {companiesError.message || 'Unable to fetch companies from the server'}
                 </p>
                 <button
                   onClick={() => refetchCompanies()}
-                  className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                  className="rounded-lg bg-red-600 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors"
                 >
                   Try Again
                 </button>
               </div>
             </div>
           ) : !companiesData || companies.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <Building2 className="h-16 w-16 text-gray-400 mb-4" />
-              <h3 className="text-lg font-semibold text-gray-700 mb-2">No companies found</h3>
-              <p className="text-gray-500 text-center mb-6 max-w-md">
-                {selectedOrganization?.name
-                  ? `You don't have any companies in ${selectedOrganization.name}'s organization`
-                  : 'No companies are available for your organization'}
-              </p>
+            <div className="flex flex-col items-center justify-center flex-1">
               <div className="text-center">
-                <p className="text-sm text-gray-400 mb-4">To get started, connect your first QuickBooks company</p>
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                  <Building2 className="h-8 w-8 text-gray-400" />
+                </div>
+                <h3 className="text-lg font-semibold text-gray-700 mb-2">No companies found</h3>
+                <p className="text-gray-500 text-center mb-6 max-w-md">
+                  {selectedOrganization?.name
+                    ? `You don't have any companies in ${selectedOrganization.name}'s organization`
+                    : 'No companies are available for your organization'}
+                </p>
+                <p className="text-sm text-gray-400">
+                  To get started, add your first QuickBooks company using the "Add Company" button above
+                </p>
               </div>
             </div>
           ) : (
-            // Only show this UI if there are multiple companies
-            <div className="grid grid-cols-2 gap-3 max-h-[25rem] overflow-y-auto">
-              {companies.map((company: any) => (
-                <button
-                  key={company.id}
-                  onClick={() => handleCompanySelect(company.id)}
-                  className="p-3 rounded-xl border border-[#EFF1F5] bg-white text-primary text-left w-full"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1 text-left">
-                      <div className="flex items-center gap-3">
-                        <Building2 className="h-5 w-5 text-gray-400" />
-                        <div>
-                          <p className="text-sm font-medium">{company.companyName || company.name}</p>
-                          <p className={`text-xs ${company.isActive ? 'text-[#007AFF]' : 'text-sec'}`}>
-                            {company.isActive ? 'ACTIVE' : 'INACTIVE'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    {selectedCompanyId === company.id && (
-                      <div className="w-4 h-4 bg-white rounded-full border border-[#007AFF] flex items-center justify-center">
-                        <Check className="w-3 h-3 text-[#007AFF]" />
-                      </div>
-                    )}
+            <>
+              {/* Scrollable company list */}
+              <div className="flex-1 min-h-0">
+                <ScrollArea className="h-full">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pr-4">
+                    {companies.map((company: any) => (
+                      <CompanyCard
+                        key={company.id}
+                        company={company}
+                        isSelected={selectedCompanyId === company.id}
+                        onSelect={handleCompanySelect}
+                      />
+                    ))}
                   </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Fixed Footer */}
-        <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-4 h-16">
-          <button
-            onClick={handleAddQuickBooks}
-            disabled={isAddingQuickBooks}
-            className="relative w-[238px] h-[52px] group disabled:opacity-50 disabled:cursor-not-allowed transition-transform duration-500 ease-in-out hover:-translate-y-0.5"
-          >
-            {isAddingQuickBooks ? (
-              <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-md">
-                <div className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-gray-500" />
-                  <span className="text-sm text-gray-500">Connecting...</span>
-                </div>
+                </ScrollArea>
               </div>
-            ) : (
-              <>
-                <Image
-                  src={connectToQuickbooksButton}
-                  alt="Connect to QuickBooks"
-                  className="w-full h-full object-contain group-hover:opacity-0 transition-opacity duration-200"
-                  priority
-                />
-                <Image
-                  src={connectToQuickBooksHover}
-                  alt="Connect to QuickBooks"
-                  className="w-full h-full object-contain absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  priority
-                />
-              </>
-            )}
-          </button>
-
-          <button
-            onClick={handleConnect}
-            disabled={!selectedCompanyId || isConnecting}
-            className={`rounded-md flex items-center gap-2 ${
-              selectedCompanyId && !isConnecting ? 'bg-[#212529]' : 'bg-gray-200'
-            } px-6 py-2 text-sm font-medium text-white`}
-          >
-            {isConnecting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Selecting...
-              </>
-            ) : (
-              'Select'
-            )}
-          </button>
+              
+              {/* Action buttons - only show when company is selected - Fixed at bottom */}
+              {selectedCompanyId && (
+                <div className="border-t border-gray-200 pt-4 mt-4 flex-shrink-0">
+                  <CompanyActionButtons
+                    selectedCompany={selectedCompanyData}
+                    isConnecting={isConnecting}
+                    onConnect={handleConnect}
+                    onDisconnect={handleDisconnect}
+                  />
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>
