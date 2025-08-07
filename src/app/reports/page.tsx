@@ -162,7 +162,7 @@ export default function ReportsPage() {
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <Navbar
-          title="Spreadsheet"
+          title="Reports"
           isCollapsed={isSidebarCollapsed}
           className="!h-[3.8rem]"
           collpaseSidebar={() => dispatch(toggleComponent({ id: 'sidebar-chat' }))}

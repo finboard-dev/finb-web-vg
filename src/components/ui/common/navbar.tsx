@@ -22,6 +22,8 @@ import {
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
+  Shield,
+  Mail,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import {
@@ -121,62 +123,115 @@ const Navbar: FC<NavbarProps> = ({
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              className="h-9 w-9 rounded-full p-0 hover:bg-gray-100 focus-visible:ring-0 focus-visible:border-0"
+              className="flex items-center gap-3 h-auto px-3 py-2 hover:bg-gray-50 focus-visible:ring-0 focus-visible:border-0 rounded-lg"
             >
-              <Avatar className="h-9 w-9">
-                <AvatarFallback className="bg-gray-100 text-sec text-sm font-medium">
-                  {user?.firstName?.[0] || user?.lastName?.[0] || 'U'}
-                </AvatarFallback>
-              </Avatar>
+              <div className="flex items-center gap-3">
+                {/* Circular Avatar with First Character */}
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="bg-blue-500 text-white text-sm font-semibold">
+                    {user?.firstName?.[0]?.toUpperCase() || user?.lastName?.[0]?.toUpperCase() || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+                
+                {/* User Info */}
+                <div className="flex flex-col items-start text-left">
+                  <p className="text-sm font-medium text-gray-900 leading-tight">
+                    {user?.firstName} {user?.lastName}
+                  </p>
+                  <p className="text-xs text-gray-500 leading-tight">
+                    {selectedOrganization?.name ? selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1) : 'No Organization'}
+                  </p>
+                </div>
+                
+                {/* Dropdown Arrow */}
+                <ChevronDown className="h-4 w-4 text-gray-400" />
+              </div>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 bg-white shadow-lg border border-gray-200">
-            <DropdownMenuLabel className="font-medium text-primary">
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium text-primary">
-                  {user?.firstName} {user?.lastName}
-                </p>
-                <p className="text-xs text-sec">{user?.email}</p>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {/* Organization Section */}
-            {selectedOrganization && (
-              <>
-                <DropdownMenuItem
-                  onClick={handleOrganizationClick}
-                  className={`text-sm cursor-pointer text-primary hover:bg-gray-100 focus:bg-gray-100 focus-visible:ring-0 focus-visible:border-0 ${
-                    user?.organizations && user.organizations.length > 1 ? 'cursor-pointer' : 'cursor-default'
-                  }`}
-                >
-                  <div className="flex flex-col space-y-1 w-full">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-primary">{selectedOrganization.name}</span>
-                      {user?.organizations && user.organizations.length > 1 && (
-                        <ChevronDown className="h-3 w-3 text-sec" />
-                      )}
-                    </div>
-                    {selectedOrganization.role && <p className="text-xs text-sec">{selectedOrganization.role.name}</p>}
+          <DropdownMenuContent align="end" className="w-80 bg-white shadow-xl border border-gray-200 rounded-lg p-0">
+            {/* User Header */}
+            <div className="p-4 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <Avatar className="h-12 w-12">
+                  <AvatarFallback className="bg-blue-500 text-white text-lg font-semibold">
+                    {user?.firstName?.[0]?.toUpperCase() || user?.lastName?.[0]?.toUpperCase() || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex flex-col">
+                  <p className="text-base font-semibold text-gray-900">
+                    {user?.firstName} {user?.lastName}
+                  </p>
+                  <div className="flex items-center gap-1 text-sm text-gray-500">
+                    <Mail className="h-3 w-3" />
+                    <span>{user?.email}</span>
                   </div>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-              </>
+                </div>
+              </div>
+            </div>
+
+            {/* Organization and Role Section */}
+            {selectedOrganization && (
+              <div className="p-4 border-b border-gray-100 space-y-4">
+                {/* Organization */}
+                <div className="flex items-center gap-3">
+                  <Building2 className="h-5 w-5 text-gray-400 flex-shrink-0" />
+                  <div className="flex flex-col">
+                    <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                      ORGANIZATION
+                    </div>
+                    <div 
+                      onClick={handleOrganizationClick}
+                      className={`cursor-pointer ${
+                        user?.organizations && user.organizations.length > 1 ? 'hover:bg-gray-50 rounded-md p-1 -m-1' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-1">
+                        <p className="text-sm font-medium text-gray-900">
+                          {selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1)}
+                        </p>
+                        {user?.organizations && user.organizations.length > 1 && (
+                          <ChevronDown className="h-3 w-3 text-gray-400" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Role Section */}
+                {selectedOrganization.role && (
+                  <div className="flex items-center gap-3">
+                    <User className="h-5 w-5 text-gray-400 flex-shrink-0" />
+                    <div className="flex flex-col">
+                      <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                        ROLE
+                      </div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {selectedOrganization.role.name}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
-            <DropdownMenuItem
-              onClick={() => router.push('/settings?section=users-roles')}
-              className="text-sm cursor-pointer text-primary hover:bg-gray-100 focus:bg-gray-100 focus-visible:ring-0 focus-visible:border-0"
-            >
-              <Settings className="mr-2 h-4 w-4 text-sec" />
-              Settings
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-sm cursor-pointer text-primary hover:bg-gray-100 focus:bg-gray-100 focus-visible:ring-0 focus-visible:border-0"
-              onClick={handleLogout}
-            >
-              <LogOut className="mr-2 h-4 w-4 text-sec" />
-              Sign out
-            </DropdownMenuItem>
+
+            {/* Menu Items */}
+            <div className="p-2">
+              <DropdownMenuItem
+                onClick={() => router.push('/settings?section=users-roles')}
+                className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus-visible:ring-0 focus-visible:border-0 rounded-md"
+              >
+                <Settings className="h-4 w-4 text-gray-500" />
+                <span>Settings</span>
+              </DropdownMenuItem>
+              
+              <DropdownMenuItem
+                className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-red-600 hover:bg-red-50 focus:bg-red-50 focus-visible:ring-0 focus-visible:border-0 rounded-md"
+                onClick={handleLogout}
+              >
+                <LogOut className="h-4 w-4 text-red-600" />
+                <span className="text-red-600">Sign Out</span>
+              </DropdownMenuItem>
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

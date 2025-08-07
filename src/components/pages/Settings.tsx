@@ -1505,20 +1505,20 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
               </button> */}
 
               <button
-                onClick={() => handleSectionChange('users-roles')}
-                className={`block rounded-md px-3 py-2 font-medium ${
-                  activeSection === 'users-roles' ? 'bg-gray-100' : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                Users & Roles
-              </button>
-              <button
                 onClick={() => handleSectionChange('organization')}
                 className={`block rounded-md px-3 py-2 font-medium ${
                   activeSection === 'organization' ? 'bg-gray-100' : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 Organization
+              </button>
+              <button
+                onClick={() => handleSectionChange('users-roles')}
+                className={`block rounded-md px-3 py-2 font-medium ${
+                  activeSection === 'users-roles' ? 'bg-gray-100' : 'text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                Users & Roles
               </button>
             </div>
 
