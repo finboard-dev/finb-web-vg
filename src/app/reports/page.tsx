@@ -15,6 +15,7 @@ import { useSelector } from 'react-redux';
 import LoadingAnimation from '@/components/ui/common/GlobalLoading';
 import RouteAwareLoading from '@/components/ui/common/RouteAwareLoading';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import router from 'next/router';
 // import LoadingAnimation from "@/components/ui/common/GlobalLoading";
 
@@ -31,6 +32,33 @@ import router from 'next/router';
 
 const formatDate = (dateString: string) => {
   return dateString;
+};
+
+// Utility function to truncate text to specified length
+const truncateText = (text: string, maxLength: number = 24) => {
+  if (text.length <= maxLength) return text;
+  return text.slice(0, maxLength) + '...';
+};
+
+// Component for displaying truncated text with tooltip
+const TruncatedText = ({ text, maxLength = 24 }: { text: string; maxLength?: number }) => {
+  const truncated = truncateText(text, maxLength);
+  const isTruncated = text.length > maxLength;
+
+  if (!isTruncated) {
+    return <span className="text-sm text-gray-900">{text}</span>;
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="text-sm text-gray-900 cursor-help">{truncated}</span>
+      </TooltipTrigger>
+      <TooltipContent>
+        <p>{text}</p>
+      </TooltipContent>
+    </Tooltip>
+  );
 };
 
 export default function ReportsPage() {
@@ -82,14 +110,14 @@ export default function ReportsPage() {
 
   // If company is inactive, show the inactive company UI
   if (isCompanyInactive) {
-    return <InactiveCompanyUI title="Reports" />;
+    return <InactiveCompanyUI title="Spreadsheet" />;
   }
 
   const renderLoadingState = () => (
     <div className="flex items-center justify-center py-12">
       <div className="text-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
-        <p className="text-gray-600">Loading reports...</p>
+        <p className="text-gray-600">Loading spreadsheets...</p>
       </div>
     </div>
   );
@@ -97,7 +125,7 @@ export default function ReportsPage() {
   const renderErrorState = () => (
     <div className="flex items-center justify-center py-12">
       <div className="text-center">
-        <p className="text-red-600 mb-2">Failed to load reports</p>
+        <p className="text-red-600 mb-2">Failed to load spreadsheets</p>
         <p className="text-gray-600 text-sm">{error?.message}</p>
       </div>
     </div>
@@ -108,8 +136,8 @@ export default function ReportsPage() {
       <td colSpan={7} className="h-full">
         <div className="flex flex-col items-center justify-center h-full gap-4">
           <div className="text-center">
-            <p className="text-sm text-gray-500 mb-1">No reports created</p>
-            <p className="text-xs text-gray-400">Reports will appear here once they are created</p>
+            <p className="text-sm text-gray-500 mb-1">No spreadsheets created</p>
+            <p className="text-xs text-gray-400">Spreadsheets will appear here once they are created</p>
           </div>
           <div className="flex justify-center items-center">
             <Button
@@ -126,7 +154,7 @@ export default function ReportsPage() {
   );
 
   // More flexible column widths that adapt to available space
-  const headers = ['Reports', 'Report Type', 'Company', 'Last Refresh', 'Created', 'Created By', 'Link'];
+  const headers = ['Spreadsheet', 'Report Type', 'Company', 'Last Refresh', 'Created', 'Created By', 'Link'];
 
   return (
     <div className="flex select-none h-screen bg-slate-100 overflow-hidden">
@@ -134,7 +162,7 @@ export default function ReportsPage() {
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <Navbar
-          title="Reports"
+          title="Spreadsheet"
           isCollapsed={isSidebarCollapsed}
           className="!h-[3.8rem]"
           collpaseSidebar={() => dispatch(toggleComponent({ id: 'sidebar-chat' }))}
@@ -147,7 +175,7 @@ export default function ReportsPage() {
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <Input
-                  placeholder="Find by report name"
+                  placeholder="Find by spreadsheet name"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 border-gray-300 focus:border-gray-400 focus:ring-gray-400 selection:bg-blue-100 selection:text-blue-900"
@@ -215,7 +243,7 @@ export default function ReportsPage() {
                                         <ChevronRight className="w-4 h-4 text-gray-600" />
                                       )}
                                     </button>
-                                    <span className="text-sm text-gray-900 truncate">{reportPackage.name}</span>
+                                    <TruncatedText text={reportPackage.name} />
                                   </div>
                                 </td>
                                 <td className="py-3 px-4 text-sm text-gray-400">-</td>
@@ -256,7 +284,7 @@ export default function ReportsPage() {
                                       <td className="py-3 px-4">
                                         <div className="flex items-center gap-2 ml-8">
                                           <FileText className="w-3 h-3 text-gray-500 flex-shrink-0" />
-                                          <span className="text-sm text-gray-900 truncate">{report.name}</span>
+                                          <TruncatedText text={report.name} />
                                         </div>
                                       </td>
                                       <td className="py-3 px-4 text-sm text-gray-600 truncate">
