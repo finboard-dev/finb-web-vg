@@ -30,6 +30,15 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 // QuickBooks button imports - organized at the top
 import connectToQuickBooksMed from '@/../public/buttons/Connect_to_QuickBooks_buttons/Connect_to_QuickBooks_English/Connect_to_QuickBooks_SVG/C2QB_green_btn_med_default.svg';
@@ -70,7 +79,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
   });
   const { isParamSet } = useUrlParams();
   const [selectedSubEntities, setSelectedSubEntities] = useState<string[]>([]);
-  const [selectAllSubEntities, setSelectAllSubEntities] = useState(false);
+  const [contributions, setContributions] = useState<Record<string, number>>({});
   const [isConnecting, setIsConnecting] = useState(false);
   const [disconnectingCompanyId, setDisconnectingCompanyId] = useState<string | null>(null);
   const [showQuickBooksPopup, setShowQuickBooksPopup] = useState(false);
@@ -442,19 +451,41 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
 
   // Multi-entity form handlers
   const handleSubEntityToggle = (companyId: string) => {
-    setSelectedSubEntities((prev) =>
-      prev.includes(companyId) ? prev.filter((id) => id !== companyId) : [...prev, companyId]
-    );
+    setSelectedSubEntities((prev) => {
+      const newSelected = prev.includes(companyId) 
+        ? prev.filter((id) => id !== companyId) 
+        : [...prev, companyId];
+      
+      // Update form
+      setCreateForm(prevForm => ({
+        ...prevForm,
+        sub_entities: newSelected
+      }));
+      
+      // Set default contribution of 100% for newly selected companies
+      if (newSelected.includes(companyId) && !prev.includes(companyId)) {
+        setContributions(prevContributions => ({
+          ...prevContributions,
+          [companyId]: 100
+        }));
+      } else if (!newSelected.includes(companyId)) {
+        // Remove contribution when company is deselected
+        setContributions(prevContributions => {
+          const newContributions = { ...prevContributions };
+          delete newContributions[companyId];
+          return newContributions;
+        });
+      }
+      
+      return newSelected;
+    });
   };
 
-  const handleSelectAllSubEntities = () => {
-    if (selectAllSubEntities) {
-      setSelectedSubEntities([]);
-      setSelectAllSubEntities(false);
-    } else {
-      setSelectedSubEntities(allNonMultiEntityCompanies.map((company) => company.id));
-      setSelectAllSubEntities(true);
-    }
+  const handleContributionChange = (companyId: string, percentage: number) => {
+    setContributions(prev => ({
+      ...prev,
+      [companyId]: percentage
+    }));
   };
 
   const handleCreateMultiEntity = async () => {
@@ -469,9 +500,18 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
     }
 
     try {
+      // Transform sub_entities to include contributions
+      const subEntities = selectedSubEntities.map(id => ({
+        id,
+        contribution: contributions[id] || 100
+      }));
+
       await createMultiEntityMutation.mutateAsync({
-        ...createForm,
-        sub_entities: selectedSubEntities,
+        company_name: createForm.company_name,
+        is_active: createForm.is_active,
+        currency: createForm.currency,
+        financial_year_start: createForm.financial_year_start,
+        sub_entities: subEntities,
       });
 
       toast.success('Multi-entity company created successfully');
@@ -484,7 +524,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
         sub_entities: [],
       });
       setSelectedSubEntities([]);
-      setSelectAllSubEntities(false);
+      setContributions({});
 
       // Close the modal after successful multi-entity creation
       handleClose();
@@ -741,7 +781,7 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
         <div className="p-4 space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">Group Name</label>
-            <input
+            <Input
               type="text"
               value={createForm.company_name}
               onChange={(e) =>
@@ -751,64 +791,113 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
                 }))
               }
               placeholder="Enter group name"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-gray-400"
+              className="w-full text-sm"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Currency</label>
-              <input
+              <Input
                 type="text"
                 value={createForm.currency}
                 disabled
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-gray-50 text-gray-500"
+                className="w-full text-sm bg-gray-50 text-gray-500"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Financial Year Start</label>
-              <input
-                type="text"
-                value={createForm.financial_year_start}
-                disabled
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-gray-50 text-gray-500"
-              />
+              <Select 
+                value={createForm.financial_year_start} 
+                onValueChange={(value) =>
+                  setCreateForm(prev => ({
+                    ...prev,
+                    financial_year_start: value
+                  }))
+                }
+              >
+                <SelectTrigger className="w-full text-sm">
+                  <SelectValue placeholder="Select month" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="JANUARY">January</SelectItem>
+                  <SelectItem value="FEBRUARY">February</SelectItem>
+                  <SelectItem value="MARCH">March</SelectItem>
+                  <SelectItem value="APRIL">April</SelectItem>
+                  <SelectItem value="MAY">May</SelectItem>
+                  <SelectItem value="JUNE">June</SelectItem>
+                  <SelectItem value="JULY">July</SelectItem>
+                  <SelectItem value="AUGUST">August</SelectItem>
+                  <SelectItem value="SEPTEMBER">September</SelectItem>
+                  <SelectItem value="OCTOBER">October</SelectItem>
+                  <SelectItem value="NOVEMBER">November</SelectItem>
+                  <SelectItem value="DECEMBER">December</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
-          <div>
-            <div className="flex justify-between items-center mb-2">
+          <div className="flex-1 flex flex-col">
+            <div className="flex justify-between items-center mb-3">
               <label className="block text-xs font-medium text-gray-700">Sub-Entities</label>
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="select-all"
-                  checked={selectAllSubEntities}
-                  onChange={handleSelectAllSubEntities}
-                  className="w-3.5 h-3.5 text-gray-600 border-gray-300 rounded cursor-pointer"
-                />
-                <label htmlFor="select-all" className="text-xs font-medium text-gray-700 cursor-pointer ml-1.5">
-                  Select All
-                </label>
-              </div>
+              <span className="text-xs font-medium text-gray-700">% Contribution</span>
             </div>
-            <div className="border border-gray-300 rounded-md p-3 bg-gray-50">
-              <div className="max-h-[200px] overflow-y-auto space-y-2 pr-1">
-                {allNonMultiEntityCompanies.map((company) => (
-                  <div key={company.id} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id={company.id}
-                      checked={selectedSubEntities.includes(company.id)}
-                      onChange={() => handleSubEntityToggle(company.id)}
-                      className="w-3.5 h-3.5 text-gray-600 border-gray-300 rounded cursor-pointer"
-                    />
-                    <label htmlFor={company.id} className="text-xs text-gray-700 cursor-pointer">
-                      {company.name}
-                    </label>
+            
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+              {allNonMultiEntityCompanies.map((company) => {
+                const isSelected = selectedSubEntities.includes(company.id);
+                return (
+                  <div 
+                    key={company.id} 
+                    className="flex items-center justify-between p-2.5 rounded-md hover:bg-gray-50 transition-colors duration-200 min-h-[44px] bg-white"
+                  >
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <Checkbox
+                        id={company.id}
+                        checked={isSelected}
+                        onCheckedChange={() => handleSubEntityToggle(company.id)}
+                        className="w-4 h-4 flex-shrink-0"
+                      />
+                      <label htmlFor={company.id} className="text-sm text-gray-700 cursor-pointer flex-1 font-medium truncate">
+                        {company.name}
+                      </label>
+                    </div>
+                    
+                    {/* Contribution Input - show when selected */}
+                    {isSelected && (
+                      <div className="w-20 relative flex-shrink-0">
+                        <Input
+                          type="text"
+                          value={contributions[company.id]?.toString() || '100'}
+                          onChange={(e) => {
+                            const inputValue = e.target.value;
+                            
+                            // Allow empty input
+                            if (inputValue === '') {
+                              handleContributionChange(company.id, 0);
+                              return;
+                            }
+                            
+                            // Validate percentage format (up to 2 decimal places)
+                            const regex = /^\d{0,3}(\.\d{0,2})?$/;
+                            if (regex.test(inputValue)) {
+                              const numValue = parseFloat(inputValue);
+                              if (numValue <= 100) {
+                                handleContributionChange(company.id, numValue);
+                              }
+                            }
+                          }}
+                          placeholder="100"
+                          className="h-7 text-xs pr-6"
+                        />
+                        <span className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-gray-500">
+                          %
+                        </span>
+                      </div>
+                    )}
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
           </div>
         </div>

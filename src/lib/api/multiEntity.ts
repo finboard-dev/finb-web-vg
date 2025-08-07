@@ -1,11 +1,16 @@
 import { fetcher } from "../axios/config";
 
+interface SubEntity {
+  id: string;
+  contribution: number;
+}
+
 interface CreateMultiEntityRequest {
   company_name: string;
   is_active: boolean;
   currency: string;
   financial_year_start: string;
-  sub_entities: string[];
+  sub_entities: SubEntity[];
 }
 
 export const createMultiEntity = async (data: CreateMultiEntityRequest) => {
