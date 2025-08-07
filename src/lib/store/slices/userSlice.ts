@@ -40,6 +40,7 @@ interface OrganizationRole {
 interface Organization {
   id: string;
   name: string;
+  legalName?: string;
   status: string;
   companies: Company[];
   role?: OrganizationRole;
@@ -63,6 +64,7 @@ interface UserOrganization {
     enabledFeatures?: string[];
     billingEmail?: string;
     contactEmail?: string;
+    legalName?: string;
   };
   role: {
     id: string;
@@ -158,7 +160,23 @@ const userSlice = createSlice({
 
       // Handle selectedOrganization - Use payload or auto-select from first organization
       if (action.payload.selectedOrganization) {
-        state.selectedOrganization = action.payload.selectedOrganization;
+        
+        // Try to find the same organization in the organizations array to get complete data
+        let completeOrgData = action.payload.selectedOrganization;
+        if (user.organizations && user.organizations.length > 0) {
+          const matchingOrg = user.organizations.find(org => org.organization.id === action.payload.selectedOrganization!.id);
+          if (matchingOrg) {
+            completeOrgData = {
+              ...action.payload.selectedOrganization,
+              legalName: matchingOrg.organization.legalName || action.payload.selectedOrganization.legalName,
+              billingEmail: matchingOrg.organization.billingEmail || action.payload.selectedOrganization.billingEmail,
+              contactEmail: matchingOrg.organization.contactEmail || action.payload.selectedOrganization.contactEmail,
+              enabledFeatures: matchingOrg.organization.enabledFeatures || action.payload.selectedOrganization.enabledFeatures || [],
+            };
+          }
+        }
+        
+        state.selectedOrganization = completeOrgData;
       } else if (user.organizations && user.organizations.length > 0) {
         // Convert UserOrganization to Organization format
         const firstOrg = user.organizations[0];
@@ -166,6 +184,7 @@ const userSlice = createSlice({
           id: firstOrg.organization.id,
           name: firstOrg.organization.name,
           status: firstOrg.organization.status,
+          legalName: firstOrg.organization.legalName,
           enabledFeatures: firstOrg.organization.enabledFeatures || [],
           billingEmail: firstOrg.organization.billingEmail,
           contactEmail: firstOrg.organization.contactEmail,
@@ -226,6 +245,7 @@ const userSlice = createSlice({
         enabledFeatures: action.payload.enabledFeatures || [],
         billingEmail: action.payload.billingEmail,
         contactEmail: action.payload.contactEmail,
+        legalName: action.payload.legalName,
       };
 
       // Don't auto-select first company when organization changes - keep existing selection
@@ -337,10 +357,60 @@ const userSlice = createSlice({
       // The top-level selectedOrganization is the single source of truth
     },
 
+    updateOrganization: (state, action: PayloadAction<{
+      id: string;
+      name: string;
+      legalName?: string;
+      status: string;
+      enabledFeatures?: string[];
+      billingEmail?: string;
+      contactEmail?: string;
+    }>) => {
+      if (!action.payload || !action.payload.id) {
+        return;
+      }
+
+      // Update the selected organization if it matches
+      if (state.selectedOrganization && state.selectedOrganization.id === action.payload.id) {
+        state.selectedOrganization = {
+          ...state.selectedOrganization,
+          name: action.payload.name,
+          legalName: action.payload.legalName,
+          status: action.payload.status,
+          enabledFeatures: action.payload.enabledFeatures || [],
+          billingEmail: action.payload.billingEmail,
+          contactEmail: action.payload.contactEmail,
+        };
+      }
+
+      // Update the organization in user's organizations array if it exists
+      if (state.user && state.user.organizations) {
+        state.user.organizations = state.user.organizations.map(org => {
+          if (org.organization.id === action.payload.id) {
+            const updatedOrg = {
+              ...org,
+              organization: {
+                ...org.organization,
+                name: action.payload.name,
+                legalName: action.payload.legalName,
+                status: action.payload.status,
+                enabledFeatures: action.payload.enabledFeatures || [],
+                billingEmail: action.payload.billingEmail,
+                contactEmail: action.payload.contactEmail,
+              },
+            };
+            return updatedOrg;
+          }
+          return org;
+        });
+      }
+    },
+
     updateOrganizationData: (state, action: PayloadAction<{ 
       id: string; 
       name: string; 
-      status: string; 
+      status: string;
+      legalName?: string;
       enabledFeatures?: string[];
       billingEmail?: string;
       contactEmail?: string;
@@ -362,6 +432,7 @@ const userSlice = createSlice({
           enabledFeatures: action.payload.enabledFeatures || [],
           billingEmail: action.payload.billingEmail,
           contactEmail: action.payload.contactEmail,
+          legalName: action.payload.legalName,
           role: {
             id: action.payload.role.id,
             name: action.payload.role.name,
@@ -384,6 +455,7 @@ const userSlice = createSlice({
                 enabledFeatures: action.payload.enabledFeatures || [],
                 billingEmail: action.payload.billingEmail,
                 contactEmail: action.payload.contactEmail,
+                legalName: action.payload.legalName,
               },
               role: {
                 id: action.payload.role.id,
@@ -439,6 +511,7 @@ export const {
   setCompanies,
   addCompany,
   updateOrganizationName,
+  updateOrganization,
   updateOrganizationData,
   setNewUserFalse,
   setPluginInstalledFalse,

@@ -1,10 +1,10 @@
 import { addOrganizationUser, deleteOrganizationUser, getOrganizationCompanies, getOrganizationUsers, updateOrganizationUser } from '@/lib/api/roles&Permissions';
 import { addConnection, disconnectConnection, getOrganizationConnections } from '@/lib/api/settings';
-import { updateOrganizationName, UpdateOrganizationNameRequest } from '@/lib/api/organization';
+import { updateOrganization, UpdateOrganizationRequest } from '@/lib/api/organization';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch } from '@/lib/store/hooks';
-import { updateOrganizationName as updateOrgNameInStore } from '@/lib/store/slices/userSlice';
+import { updateOrganization as updateOrgInStore } from '@/lib/store/slices/userSlice';
 
 interface CreateOrganizationParams {
   businessName: string;
@@ -125,13 +125,34 @@ export const useUpdateOrganizationName = () => {
   const dispatch = useAppDispatch();
   
   return useMutation({
-    mutationFn: (data: UpdateOrganizationNameRequest) => updateOrganizationName(data),
+    mutationFn: (data: UpdateOrganizationRequest) => updateOrganization(data),
     onSuccess: (response, variables) => {
-      // Update Redux store with new organization name
-      dispatch(updateOrgNameInStore({
-        id: variables.organizationId,
-        name: variables.name
-      }));
+      // Update Redux store with full organization data if response includes it
+      if (response) {
+        dispatch(updateOrgInStore({
+          id: response.id,
+          name: response.name,
+          legalName: response.legalName,
+          status: response.status,
+          enabledFeatures: response.enabledFeatures,
+          billingEmail: response.billingEmail,
+          contactEmail: response.contactEmail,
+        }));
+      } else {
+        // Fallback: Update only the fields that were sent in the request
+        const updateData: any = {
+          id: variables.organizationId,
+          status: 'ACTIVE', // Default status if not provided
+        };
+        
+        // Map the update keys to the correct property names
+        if (variables.updates.name) updateData.name = variables.updates.name;
+        if (variables.updates.legal_name) updateData.legalName = variables.updates.legal_name;
+        if (variables.updates.billing_email) updateData.billingEmail = variables.updates.billing_email;
+        if (variables.updates.contact_email) updateData.contactEmail = variables.updates.contact_email;
+        
+        dispatch(updateOrgInStore(updateData));
+      }
       
       // Invalidate and refetch organization data
       queryClient.invalidateQueries({ queryKey: ['organization'] });
