@@ -6,24 +6,18 @@ interface Company {
   name: string;
 }
 
-export type CompanyAccessType = "ALL" | "DECLARED";
-
 interface CompanyAccessSelectorProps {
   companies: Company[];
-  accessType?: CompanyAccessType;
   acceptCompanies: string[];
   exceptCompanies: string[];
-  onAccessTypeChange?: (type: CompanyAccessType) => void;
   onAcceptCompaniesChange: (companies: string[]) => void;
   onExceptCompaniesChange: (companies: string[]) => void;
 }
 
 export function CompanyAccessSelector({
   companies,
-  accessType = "ALL",
   acceptCompanies,
   exceptCompanies,
-  onAccessTypeChange,
   onAcceptCompaniesChange,
   onExceptCompaniesChange
 }: CompanyAccessSelectorProps) {
@@ -33,32 +27,25 @@ export function CompanyAccessSelector({
   React.useEffect(() => {
     if (acceptCompanies.length === 0) {
       setIsAllSelected(true);
-      // When "All" is selected, access type depends on whether there are exceptions
-      onAccessTypeChange?.(exceptCompanies.length > 0 ? "DECLARED" : "ALL");
     } else {
       setIsAllSelected(false);
-      onAccessTypeChange?.("DECLARED");
     }
-  }, [acceptCompanies.length, exceptCompanies.length, onAccessTypeChange]);
+  }, [acceptCompanies.length, exceptCompanies.length]);
 
   const handleAllToggle = () => {
     if (isAllSelected) {
       // Remove "All" - user can now select specific companies
       setIsAllSelected(false);
-      onAccessTypeChange?.("DECLARED");
     } else {
       // Select "All" - clear specific companies but keep exceptions
       setIsAllSelected(true);
       onAcceptCompaniesChange([]);
-      // Don't clear exceptions - they remain valid with "All except"
-      onAccessTypeChange?.(exceptCompanies.length > 0 ? "DECLARED" : "ALL");
     }
   };
 
   const handleAcceptCompaniesChange = (companies: string[]) => {
     if (companies.length > 0) {
       setIsAllSelected(false);
-      onAccessTypeChange?.("DECLARED");
     }
     
     // Remove any companies from except list that are now in accept list
@@ -82,10 +69,6 @@ export function CompanyAccessSelector({
     }
     
     onExceptCompaniesChange(companies);
-    // Update access type based on whether we have exceptions with "All"
-    if (isAllSelected) {
-      onAccessTypeChange?.(companies.length > 0 ? "DECLARED" : "ALL");
-    }
   };
 
   return (

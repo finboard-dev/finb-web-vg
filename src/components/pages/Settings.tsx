@@ -984,10 +984,8 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                     permissions={userPermissions}
                     onPermissionsChange={setUserPermissions}
                     companies={(orgCompanies || []).filter((c: any) => c.status === 'ACTIVE')}
-                    companyAccessType="ALL"
                     acceptCompanies={acceptCompanies}
                     exceptCompanies={exceptCompanies}
-                    onCompanyAccessTypeChange={() => {}}
                     onAcceptCompaniesChange={setAcceptCompanies}
                     onExceptCompaniesChange={setExceptCompanies}
                   />
@@ -1022,20 +1020,20 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
             }
           }}>
             <AlertDialogContent className="max-w-md bg-white border border-gray-200 shadow-xl rounded-lg">
-              <AlertDialogHeader>
-                <AlertDialogTitle className="text-red-600">Delete User</AlertDialogTitle>
+              <AlertDialogHeader className="px-6 pt-6 pb-4">
+                <AlertDialogTitle className="text-red-600 text-lg font-semibold">Delete User</AlertDialogTitle>
               </AlertDialogHeader>
-              <div className="px-6 pb-6 space-y-4">
-                <div className="text-gray-700">
-                  <p className="mb-2">
+              <div className="px-6 pb-6 space-y-6">
+                <div className="text-gray-700 space-y-3">
+                  <p className="text-base leading-relaxed">
                     You are about to delete <span className="font-semibold text-gray-900">{userToDelete?.name}</span>.
                   </p>
-                  <p className="text-sm text-gray-600 mb-4">
+                  <p className="text-sm text-gray-600 leading-relaxed">
                     This action cannot be undone. All user data and permissions will be permanently removed.
                   </p>
                 </div>
                 
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <label className="block text-sm font-medium text-gray-700">
                     Type the user's name to confirm deletion:
                   </label>
@@ -1044,14 +1042,14 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                     value={deleteConfirmationName}
                     onChange={(e) => setDeleteConfirmationName(e.target.value)}
                     placeholder={userToDelete?.name || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors"
                     disabled={deleteUserLoading}
                   />
                 </div>
               </div>
-              <AlertDialogFooter className="flex justify-end gap-2 px-6 pb-4">
+              <AlertDialogFooter className="flex justify-end gap-3 px-6 pb-6">
                 <Button
-                  className="text-gray-900 border-gray-300 hover:bg-gray-50"
+                  className="text-gray-900 border-gray-300 hover:bg-gray-50 px-6 py-2"
                   variant="outline"
                   onClick={() => {
                     setShowDeleteDialog(false);
@@ -1062,7 +1060,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   Cancel
                 </Button>
                 <Button
-                  className="bg-red-600 hover:bg-red-700 text-white border-red-600"
+                  className="bg-red-600 hover:bg-red-700 text-white border-red-600 px-6 py-2"
                   onClick={handleDeleteUser}
                   disabled={deleteUserLoading || deleteConfirmationName !== userToDelete?.name}
                 >

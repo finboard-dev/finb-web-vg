@@ -170,54 +170,15 @@ const Navbar: FC<NavbarProps> = ({
                     <Mail className="h-3 w-3" />
                     <span>{user?.email}</span>
                   </div>
+                  {selectedOrganization && (
+                    <div className="flex items-center gap-1 text-sm text-gray-500 mt-1">
+                      <Building2 className="h-3 w-3" />
+                      <span>{selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1)}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
-
-            {/* Organization and Role Section */}
-            {selectedOrganization && (
-              <div className="p-4 border-b border-gray-100 space-y-4">
-                {/* Organization */}
-                <div className="flex items-center gap-3">
-                  <Building2 className="h-5 w-5 text-gray-400 flex-shrink-0" />
-                  <div className="flex flex-col">
-                    <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                      ORGANIZATION
-                    </div>
-                    <div 
-                      onClick={handleOrganizationClick}
-                      className={`cursor-pointer ${
-                        user?.organizations && user.organizations.length > 1 ? 'hover:bg-gray-50 rounded-md p-1 -m-1' : ''
-                      }`}
-                    >
-                      <div className="flex items-center gap-1">
-                        <p className="text-sm font-medium text-gray-900">
-                          {selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1)}
-                        </p>
-                        {user?.organizations && user.organizations.length > 1 && (
-                          <ChevronDown className="h-3 w-3 text-gray-400" />
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Role Section */}
-                {selectedOrganization.role && (
-                  <div className="flex items-center gap-3">
-                    <User className="h-5 w-5 text-gray-400 flex-shrink-0" />
-                    <div className="flex flex-col">
-                      <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                        ROLE
-                      </div>
-                      <p className="text-sm font-medium text-gray-900">
-                        {selectedOrganization.role.name}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Menu Items */}
             <div className="p-2">

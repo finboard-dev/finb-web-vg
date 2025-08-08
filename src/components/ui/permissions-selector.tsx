@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as Switch from "@radix-ui/react-switch";
-import { CompanyAccessSelector, CompanyAccessType } from "./company-access-selector";
+import { CompanyAccessSelector } from "./company-access-selector";
 
 interface Company {
   id: string;
@@ -16,10 +16,8 @@ interface PermissionsSelectorProps {
   permissions: UserPermissions;
   onPermissionsChange: (permissions: UserPermissions) => void;
   companies: Company[];
-  companyAccessType: CompanyAccessType;
   acceptCompanies: string[];
   exceptCompanies: string[];
-  onCompanyAccessTypeChange: (type: CompanyAccessType) => void;
   onAcceptCompaniesChange: (companies: string[]) => void;
   onExceptCompaniesChange: (companies: string[]) => void;
 }
@@ -28,10 +26,8 @@ export function PermissionsSelector({
   permissions,
   onPermissionsChange,
   companies,
-  companyAccessType,
   acceptCompanies,
   exceptCompanies,
-  onCompanyAccessTypeChange,
   onAcceptCompaniesChange,
   onExceptCompaniesChange
 }: PermissionsSelectorProps) {
@@ -84,10 +80,8 @@ export function PermissionsSelector({
       {/* Company Access Selector */}
       <CompanyAccessSelector
         companies={companies}
-        accessType={companyAccessType}
         acceptCompanies={acceptCompanies}
         exceptCompanies={exceptCompanies}
-        onAccessTypeChange={onCompanyAccessTypeChange}
         onAcceptCompaniesChange={onAcceptCompaniesChange}
         onExceptCompaniesChange={onExceptCompaniesChange}
       />
