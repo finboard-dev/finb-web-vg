@@ -16,7 +16,7 @@ export const getOrganizationCompanies = async () => {
   }
 
   try {
-    const response = await fetcher.get(`${process.env.NEXT_PUBLIC_API_DEV}/organization/${organizationId}/companies`);
+    const response = await fetcher.get(`${process.env.NEXT_PUBLIC_API_DEV}/organization/companies`);
     console.log("getOrganizationCompanies - API response:", response);
     return response.data || response;
   } catch (error) {
@@ -40,7 +40,7 @@ export const getOrganizationUsers = async () => {
   }
 
   try {
-    const response = await fetcher.get(`${process.env.NEXT_PUBLIC_API_DEV}/organization/${organizationId}/users`);
+    const response = await fetcher.get(`${process.env.NEXT_PUBLIC_API_DEV}/organization/users`);
     console.log("getOrganizationUsers - API response:", response);
     return response.data || response;
   } catch (error) {

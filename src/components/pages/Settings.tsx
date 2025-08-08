@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { EditableField } from '@/components/ui/editable-field';
 import { ReadOnlyField } from '@/components/ui/read-only-field';
 import { TagList } from '@/components/ui/tag-list';
+import { PermissionsSelector, UserPermissions } from '@/components/ui/permissions-selector';
 import {
   Dialog as AlertDialog,
   DialogContent as AlertDialogContent,
@@ -53,12 +54,6 @@ interface DataSource {
   status: string;
   lastRefreshedAt: string;
 }
-
-// Add enum for roles
-const USER_ROLES = {
-  ADMIN: 'FULL ADMIN',
-  MEMBER: 'MEMBER',
-};
 
 const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   const dispatch = useAppDispatch();
@@ -92,38 +87,25 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('All Roles');
-  const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [inviteFirstName, setInviteFirstName] = useState('');
   const [inviteLastName, setInviteLastName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState(USER_ROLES.ADMIN);
-  const [inviteCompanies, setInviteCompanies] = useState<string[]>([]);
-  const [selectAllCompanies, setSelectAllCompanies] = useState(false);
-  const [showRoleDropdown, setShowRoleDropdown] = useState(false);
+  const [acceptCompanies, setAcceptCompanies] = useState<string[]>(['All']);
+  const [exceptCompanies, setExceptCompanies] = useState<string[]>([]);
+  const [userPermissions, setUserPermissions] = useState<UserPermissions>({
+    canManageUsers: false,
+    canManageQuickBooks: false
+  });
 
-  // Close role dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (showRoleDropdown && !target.closest('.role-dropdown-container')) {
-        setShowRoleDropdown(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showRoleDropdown]);
   const [userToDelete, setUserToDelete] = useState<any>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [originalCompanyAccess, setOriginalCompanyAccess] = useState<string[]>([]);
-  const [companyAccessDraft, setCompanyAccessDraft] = useState<string[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [initialUsersLoading, setInitialUsersLoading] = useState(true);
   const [deleteUserLoading, setDeleteUserLoading] = useState(false);
+  const [deleteConfirmationName, setDeleteConfirmationName] = useState('');
   const [inviteUserLoading, setInviteUserLoading] = useState(false);
   const [updateUserLoading, setUpdateUserLoading] = useState(false);
   const [showAllOrgsModal, setShowAllOrgsModal] = useState(false);
@@ -197,13 +179,6 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     'Coca Cola': 'Full Access',
   };
 
-  useEffect(() => {
-    if (showCompanyModal && selectedUser) {
-      setCompanyAccessDraft(
-        (selectedUser.accessibleCompanies || []).filter((c: any) => c.status === 'ACTIVE').map((c: any) => c.id)
-      );
-    }
-  }, [showCompanyModal, selectedUser]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('en-US', {
@@ -736,21 +711,12 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   const renderUsersRoles = () => {
     const filteredOrgUsers = (orgUsers || []).filter((user: any) => {
       const term = searchTerm.trim().toLowerCase();
-      const roleFilterMatch = roleFilter === 'All Roles' || user.roleId === roleFilter;
-      if (!term && roleFilterMatch) return true;
-      if (term && roleFilterMatch) {
-        return (
-          (user.name && user.name.toLowerCase().includes(term)) ||
-          (user.email && user.email.toLowerCase().includes(term))
-        );
-      }
-      return false;
+      if (!term) return true;
+      return (
+        (user.name && user.name.toLowerCase().includes(term)) ||
+        (user.email && user.email.toLowerCase().includes(term))
+      );
     });
-
-    // Get unique roles for the filter dropdown
-    const uniqueRoles = Array.from(new Set((orgUsers || []).map((user: any) => user.roleId))).filter(
-      (role): role is string => Boolean(role)
-    );
 
     return (
       <Card className="border-gray-200 bg-white shadow-sm w-full">
@@ -767,28 +733,11 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                 <input
                   type="text"
-                  placeholder="Find by name"
+                  placeholder="Find by name or email"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-72 pl-10 pr-4 h-9 bg-white border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none "
                 />
-              </div>
-              <div className="relative">
-                <Select value={roleFilter} onValueChange={setRoleFilter}>
-                  <SelectTrigger className="w-40 bg-white border border-gray-300 text-gray-900 hover:bg-gray-50 h-10 px-4">
-                    <SelectValue className="text-gray-900" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white border border-gray-200 shadow-lg rounded-md">
-                    <SelectItem value="All Roles" className="text-gray-900 hover:bg-gray-50 focus:bg-gray-50">
-                      All Roles
-                    </SelectItem>
-                    {uniqueRoles.map((role) => (
-                      <SelectItem key={role} value={role} className="text-gray-900 hover:bg-gray-50 focus:bg-gray-50">
-                        {role}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
             </div>
             {isSuperAdmin && (
@@ -809,7 +758,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   )}
                 </Button>
                 <Button
-                  onClick={() => setShowInviteModal(true)}
+                  onClick={() => handleAddUser()}
                   className="bg-gray-800 hover:bg-gray-900 text-white border-gray-800 px-4 py-2 rounded-md font-medium"
                 >
                   Add users
@@ -840,7 +789,6 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                     <TableRow className="bg-gray-50 border-b border-gray-200">
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Name</TableHead>
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Email</TableHead>
-                      <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Role</TableHead>
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Company Access</TableHead>
                       {isSuperAdmin && (
                         <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Action</TableHead>
@@ -850,8 +798,8 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   <TableBody className="bg-white overflow-y-auto max-h-[200px]">
                     {filteredOrgUsers.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={isSuperAdmin ? 5 : 4} className="text-center py-8 text-gray-500">
-                          {searchTerm || roleFilter !== 'All Roles'
+                        <TableCell colSpan={isSuperAdmin ? 4 : 3} className="text-center py-8 text-gray-500">
+                          {searchTerm
                             ? 'No users found matching your search criteria.'
                             : 'No users found.'}
                         </TableCell>
@@ -870,65 +818,56 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                           <TableCell className="px-6 py-4 text-gray-600 border-r border-gray-200">
                             {user.email}
                           </TableCell>
-                          <TableCell className="px-6 py-4 border-r border-gray-200 text-gray-600">
-                            {user.roleId}
-                          </TableCell>
                           <TableCell className="px-6 py-4 border-r border-gray-200">
                             {user.roleId === 'SUPER_ADMIN' ? (
                               <span className="text-gray-600">All companies accessible</span>
                             ) : (
                               (() => {
-                                const activeCompanies = (user.accessibleCompanies || []).filter(
-                                  (c: any) => c.status === 'ACTIVE'
-                                );
-                                const companyNames = activeCompanies.map((c: any) => c.name);
-                                const accessString = companyNames.length > 0 ? companyNames.join(', ') : 'No Company';
-
-                                if (companyNames.length > 2) {
-                                  const displayText = `${companyNames.slice(0, 2).join(', ')}, ${
-                                    companyNames.length - 2
-                                  } more`;
-                                  return (
-                                    <button
-                                      onClick={() => {
-                                        if (isSuperAdmin) {
-                                          setSelectedUser(user);
-                                          setShowCompanyModal(true);
-                                          setOriginalCompanyAccess(activeCompanies.map((c: any) => c.id));
-                                        }
-                                      }}
-                                      className={`flex items-center text-gray-600 bg-transparent border-none ${
-                                        isSuperAdmin ? 'hover:text-gray-800 cursor-pointer' : 'cursor-default'
-                                      }`}
-                                      title={
-                                        isSuperAdmin ? accessString : 'Only super admins can modify company access'
-                                      }
-                                    >
-                                      {displayText}
-                                      {isSuperAdmin && <ChevronDown className="h-3 w-3 ml-1 text-gray-400" />}
-                                    </button>
-                                  );
+                                // Handle new API structure with acceptCompanies and exceptCompanies
+                                const acceptCompanies = user.acceptCompanies || [];
+                                const exceptCompanies = user.exceptCompanies || [];
+                                
+                                if (acceptCompanies.includes('All')) {
+                                  if (exceptCompanies.length > 0) {
+                                    // All except some companies
+                                    const exceptNames = exceptCompanies.map((companyId: string) => {
+                                      const company = (orgCompanies || []).find((c: any) => c.id === companyId);
+                                      return company?.name || companyId;
+                                    });
+                                    const displayText = exceptNames.length > 2 
+                                      ? `All except ${exceptNames.slice(0, 2).join(', ')}, ${exceptNames.length - 2} more`
+                                      : `All except ${exceptNames.join(', ')}`;
+                                    return (
+                                      <span className="text-gray-600" title={`All except ${exceptNames.join(', ')}`}>
+                                        {displayText}
+                                      </span>
+                                    );
+                                  } else {
+                                    // All companies
+                                    return <span className="text-gray-600">All companies accessible</span>;
+                                  }
                                 } else {
-                                  return (
-                                    <button
-                                      onClick={() => {
-                                        if (isSuperAdmin) {
-                                          setSelectedUser(user);
-                                          setShowCompanyModal(true);
-                                          setOriginalCompanyAccess(activeCompanies.map((c: any) => c.id));
-                                        }
-                                      }}
-                                      className={`flex items-center text-gray-600 bg-transparent border-none ${
-                                        isSuperAdmin ? 'hover:text-gray-800 cursor-pointer' : 'cursor-default'
-                                      }`}
-                                      title={
-                                        isSuperAdmin ? accessString : 'Only super admins can modify company access'
-                                      }
-                                    >
-                                      {accessString}
-                                      {isSuperAdmin && <ChevronDown className="h-3 w-3 ml-1 text-gray-400" />}
-                                    </button>
-                                  );
+                                  // Specific companies only
+                                  const companyNames = acceptCompanies.map((companyId: string) => {
+                                    const company = (orgCompanies || []).find((c: any) => c.id === companyId);
+                                    return company?.name || companyId;
+                                  });
+                                  const accessString = companyNames.length > 0 ? companyNames.join(', ') : 'No Company';
+                                  
+                                  if (companyNames.length > 2) {
+                                    const displayText = `${companyNames.slice(0, 2).join(', ')}, ${companyNames.length - 2} more`;
+                                    return (
+                                      <span className="text-gray-600" title={accessString}>
+                                        {displayText}
+                                      </span>
+                                    );
+                                  } else {
+                                    return (
+                                      <span className="text-gray-600" title={accessString}>
+                                        {accessString}
+                                      </span>
+                                    );
+                                  }
                                 }
                               })()
                             )}
@@ -938,16 +877,25 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                               {user.roleId === 'SUPER_ADMIN' ? (
                                 <span className="text-gray-400">--</span>
                               ) : (
-                                <button
-                                  className="text-gray-400 hover:text-red-600 bg-transparent border-none transition-colors duration-200"
-                                  onClick={() => {
-                                    setUserToDelete(user);
-                                    setShowDeleteDialog(true);
-                                  }}
-                                  title="Delete user"
-                                >
-                                  <Trash2Icon className="h-4 w-4" />
-                                </button>
+                                <div className="flex items-center gap-3">
+                                  <button
+                                    className="text-gray-400 hover:text-blue-600 bg-transparent border-none transition-colors duration-200 p-1"
+                                    onClick={() => handleEditUser(user)}
+                                    title="Edit user"
+                                  >
+                                    <Edit2 className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    className="text-gray-400 hover:text-red-600 bg-transparent border-none transition-colors duration-200 p-1"
+                                    onClick={() => {
+                                      setUserToDelete(user);
+                                      setShowDeleteDialog(true);
+                                    }}
+                                    title="Delete user"
+                                  >
+                                    <Trash2Icon className="h-4 w-4" />
+                                  </button>
+                                </div>
                               )}
                             </TableCell>
                           )}
@@ -960,107 +908,6 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
             )}
           </div>
 
-          <Dialog open={showCompanyModal} onOpenChange={setShowCompanyModal}>
-            <DialogContent className="max-w-md bg-white border p-0 m-0 border-gray-200 shadow-xl rounded-lg">
-              <DialogHeader className="bg-white border-gray-100">
-                <div className="flex items-center justify-between">
-                  <div className="p-4">
-                    <DialogTitle className="text-lg font-semibold text-gray-900">Company access</DialogTitle>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {selectedUser ? selectedUser?.name : ''} has access to{' '}
-                      {(selectedUser?.accessibleCompanies || []).filter((c: any) => c.status === 'ACTIVE').length}{' '}
-                      companies
-                    </p>
-                  </div>
-                </div>
-              </DialogHeader>
-              <div className="bg-white pb-6">
-                <div className="max-h-[300px] border-b border-t border-gray-200 overflow-x-hidden relative">
-                  <div className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200">
-                    <div className="grid text-sm text-primary font-semibold grid-cols-2">
-                      <div className="px-6 py-3 ">Company Name</div>
-                      <div className="px-6 py-3 ml-12">Permissions</div>
-                    </div>
-                  </div>
-                  <div className="overflow-y-auto max-h-[300px]">
-                    <Table>
-                      <TableBody>
-                        {(orgCompanies || []).map((company: any) => {
-                          const isActive = company.status === 'ACTIVE';
-                          const userHasAccess = selectedUser?.accessibleCompanies?.some(
-                            (c: any) => c.id === company.id && c.status === 'ACTIVE'
-                          );
-                          return (
-                            <TableRow
-                              key={company.id}
-                              className="border-b border-gray-100"
-                              style={{ borderBottom: '1px solid #f3f4f6 !important' }}
-                            >
-                              <TableCell className="px-6 py-3">
-                                <span className="text-gray-900 font-medium">{company.name}</span>
-                              </TableCell>
-                              <TableCell className="px-6 py-1 border-l border-gray-200">
-                                <Select
-                                  value={companyAccessDraft.includes(company.id) ? 'Full Access' : 'No Access'}
-                                  disabled={!isActive || !isSuperAdmin}
-                                  onValueChange={(value) => handleCompanyAccessChange(company.id, value)}
-                                >
-                                  <SelectTrigger
-                                    className="bg-white text-gray-900 hover:bg-transparent bg-transparent border-none"
-                                    style={{ width: '100% !important' }}
-                                  >
-                                    <SelectValue className="text-gray-900" />
-                                  </SelectTrigger>
-                                  <SelectContent
-                                    className="bg-white border border-gray-200 shadow-lg rounded-md"
-                                    style={{
-                                      width: '100% !important',
-                                      minWidth: 'var(--radix-select-trigger-width) !important',
-                                    }}
-                                  >
-                                    <SelectItem
-                                      value="Full Access"
-                                      className="hover:bg-gray-50 focus:bg-gray-50"
-                                      disabled={!isActive}
-                                    >
-                                      <span className="text-green-600 font-medium">Full Access</span>
-                                    </SelectItem>
-                                    <SelectItem
-                                      value="No Access"
-                                      className="hover:bg-gray-50 focus:bg-gray-50"
-                                      disabled={!isActive}
-                                    >
-                                      <span className="text-gray-500 font-medium">No Access</span>
-                                    </SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-                <div className="mt-28 flex px-4 justify-end bg-white border-t border-gray-100 pt-4">
-                  <Button
-                    onClick={handleSaveCompanyAccess}
-                    className="bg-gray-800 hover:bg-gray-900 text-white border-gray-800 px-4 py-2 rounded-md font-medium"
-                    disabled={!isCompanyAccessChanged() || updateUserLoading}
-                  >
-                    {updateUserLoading ? (
-                      <div className="flex items-center gap-2">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        Saving...
-                      </div>
-                    ) : (
-                      'Save changes'
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
 
           {/* Invite/Manage Users Modal */}
           {showInviteModal && (
@@ -1072,8 +919,12 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-gray-200">
                   <div>
-                    <h2 className="text-xl font-semibold text-gray-900">Invite User & Assign roles</h2>
-                    <p className="text-sm text-gray-500 mt-1">Enter emails and select a role to invite users</p>
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      {isEditMode ? 'Edit User' : 'Invite User'}
+                    </h2>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {isEditMode ? 'Update user details and permissions' : 'Enter emails and select a role to invite users'}
+                    </p>
                   </div>
                   <X
                     onClick={() => setShowInviteModal(false)}
@@ -1091,7 +942,10 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                         type="text"
                         value={inviteFirstName}
                         onChange={(e) => setInviteFirstName(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none"
+                        disabled={isEditMode}
+                        className={`w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none ${
+                          isEditMode ? 'bg-gray-100 cursor-not-allowed' : ''
+                        }`}
                         placeholder="First Name"
                       />
                     </div>
@@ -1101,7 +955,10 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                         type="text"
                         value={inviteLastName}
                         onChange={(e) => setInviteLastName(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none"
+                        disabled={isEditMode}
+                        className={`w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none ${
+                          isEditMode ? 'bg-gray-100 cursor-not-allowed' : ''
+                        }`}
                         placeholder="Last Name"
                       />
                     </div>
@@ -1114,167 +971,42 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                       type="email"
                       value={inviteEmail}
                       onChange={(e) => setInviteEmail(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none"
+                      disabled={isEditMode}
+                      className={`w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 outline-none ${
+                        isEditMode ? 'bg-gray-100 cursor-not-allowed' : ''
+                      }`}
                       placeholder="Quickbooks email"
                     />
                   </div>
 
-                  {/* Role */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
-                    <div className="relative role-dropdown-container">
-                      <button
-                        onClick={() => setShowRoleDropdown(!showRoleDropdown)}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-gray-900 bg-white text-left flex items-center justify-between outline-none h-11"
-                      >
-                        <span>{inviteRole}</span>
-                        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </button>
-
-                      {showRoleDropdown && (
-                        <div
-                          className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-10"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div
-                            onClick={() => {
-                              setInviteRole(USER_ROLES.ADMIN);
-                              setShowRoleDropdown(false);
-                            }}
-                            className="px-3 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
-                          >
-                            <div className="text-sm font-medium text-gray-900">{USER_ROLES.ADMIN}</div>
-                            <div className="text-xs text-gray-500 mt-0.5">
-                              Can do everything what SUPER ADMIN can do except managing users in Organization(ADD and
-                              DELETE)
-                            </div>
-                          </div>
-                          <div
-                            onClick={() => {
-                              setInviteRole(USER_ROLES.MEMBER);
-                              setShowRoleDropdown(false);
-                            }}
-                            className="px-3 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
-                          >
-                            <div className="text-sm font-medium text-gray-900">{USER_ROLES.MEMBER}</div>
-                            <div className="text-xs text-gray-500 mt-0.5">
-                              Can do everything what FULL ADMIN can do except Adding or Disconnecting QuickBooks
-                              Companies
-                            </div>
-                          </div>
-                          {/* <div
-                            onClick={() => {
-                              setInviteRole(USER_ROLES.EXTERNAL_MEMBER);
-                              setShowRoleDropdown(false);
-                            }}
-                            className="px-3 py-3 hover:bg-gray-50 cursor-pointer"
-                          >
-                            <div className="text-sm font-medium text-gray-900">EXTERNAL_MEMBER</div>
-                            <div className="text-xs text-gray-500 mt-0.5">
-                              Read-only access for external collaborators
-                            </div>
-                          </div> */}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Companies */}
-                  {inviteRole !== USER_ROLES.ADMIN && (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Companies</label>
-                      <div className="border border-gray-300 rounded-md p-4 bg-white">
-                        {/* Select All */}
-                        <div className="flex items-center mb-4 pb-3 border-b border-gray-200">
-                          <div className="flex items-center">
-                            <div className="relative">
-                              <input
-                                type="checkbox"
-                                checked={selectAllCompanies}
-                                onChange={handleSelectAllCompanies}
-                                className="sr-only"
-                              />
-                              <div
-                                onClick={handleSelectAllCompanies}
-                                className={`w-4 h-4 border rounded cursor-pointer flex items-center justify-center mr-3 ${
-                                  selectAllCompanies ? 'bg-white border-gray-300' : 'bg-white border-gray-300'
-                                }`}
-                              >
-                                {selectAllCompanies && (
-                                  <svg className="w-3 h-3 text-[#007AFF]" fill="currentColor" viewBox="0 0 20 20">
-                                    <path
-                                      fillRule="evenodd"
-                                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                      clipRule="evenodd"
-                                    />
-                                  </svg>
-                                )}
-                              </div>
-                            </div>
-                            <span className="text-sm font-medium text-gray-900">Select All</span>
-                          </div>
-                        </div>
-
-                        {/* Company List */}
-                        <div className="max-h-32 overflow-y-auto space-y-3">
-                          {(orgCompanies || [])
-                            .filter((c: any) => c.status === 'ACTIVE')
-                            .map((company: any) => (
-                              <div key={company.id} className="flex items-center">
-                                <div className="relative">
-                                  <input
-                                    type="checkbox"
-                                    checked={inviteCompanies.includes(company.id)}
-                                    onChange={() => handleCompanySelect(company.id)}
-                                    className="sr-only"
-                                  />
-                                  <div
-                                    onClick={() => handleCompanySelect(company.id)}
-                                    className={`w-4 h-4 border rounded cursor-pointer flex items-center justify-center mr-3 ${
-                                      inviteCompanies.includes(company.id)
-                                        ? 'bg-white border-gray-300'
-                                        : 'bg-white border-gray-300'
-                                    }`}
-                                  >
-                                    {inviteCompanies.includes(company.id) && (
-                                      <svg className="w-3 h-3 text-[#007AFF]" fill="currentColor" viewBox="0 0 20 20">
-                                        <path
-                                          fillRule="evenodd"
-                                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                          clipRule="evenodd"
-                                        />
-                                      </svg>
-                                    )}
-                                  </div>
-                                </div>
-                                <span className="text-sm text-gray-900">{company.name}</span>
-                              </div>
-                            ))}
-                          {(orgCompanies || []).filter((c: any) => c.status === 'ACTIVE').length === 0 && (
-                            <span className="text-gray-400 text-sm">No active companies available</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  {/* User Permissions */}
+                  <PermissionsSelector
+                    permissions={userPermissions}
+                    onPermissionsChange={setUserPermissions}
+                    companies={(orgCompanies || []).filter((c: any) => c.status === 'ACTIVE')}
+                    companyAccessType="ALL"
+                    acceptCompanies={acceptCompanies}
+                    exceptCompanies={exceptCompanies}
+                    onCompanyAccessTypeChange={() => {}}
+                    onAcceptCompaniesChange={setAcceptCompanies}
+                    onExceptCompaniesChange={setExceptCompanies}
+                  />
                 </div>
 
                 {/* Footer */}
                 <div className="flex justify-end px-6 py-4 bg-white border-t border-gray-200">
                   <button
-                    onClick={handleSendInvite}
+                    onClick={isEditMode ? handleUpdateUser : handleSendInvite}
                     disabled={inviteUserLoading}
-                    className="bg-gray-800 hover:bg-gray-900 text-white px-6 py-2.5 rounded-md font-medium disabled:opacity-50 flex items-center gap-2"
+                    className="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-md font-medium disabled:opacity-50 flex items-center gap-2 h-10"
                   >
                     {inviteUserLoading ? (
                       <>
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        Sending Invite...
+                        {isEditMode ? 'Updating...' : 'Sending Invite...'}
                       </>
                     ) : (
-                      'Send Invite'
+                      isEditMode ? 'Update User' : 'Send Invite'
                     )}
                   </button>
                 </div>
@@ -1283,28 +1015,56 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
           )}
 
           {/* Delete User Alert Dialog */}
-          <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+          <AlertDialog open={showDeleteDialog} onOpenChange={(open) => {
+            setShowDeleteDialog(open);
+            if (!open) {
+              setDeleteConfirmationName('');
+            }
+          }}>
             <AlertDialogContent className="max-w-md bg-white border border-gray-200 shadow-xl rounded-lg">
               <AlertDialogHeader>
-                <AlertDialogTitle>Confirm Delete</AlertDialogTitle>
+                <AlertDialogTitle className="text-red-600">Delete User</AlertDialogTitle>
               </AlertDialogHeader>
-              <div className="px-6 pb-6 text-gray-700">
-                Are you sure you want to delete this user? This action cannot be undone.
+              <div className="px-6 pb-6 space-y-4">
+                <div className="text-gray-700">
+                  <p className="mb-2">
+                    You are about to delete <span className="font-semibold text-gray-900">{userToDelete?.name}</span>.
+                  </p>
+                  <p className="text-sm text-gray-600 mb-4">
+                    This action cannot be undone. All user data and permissions will be permanently removed.
+                  </p>
+                </div>
+                
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Type the user's name to confirm deletion:
+                  </label>
+                  <input
+                    type="text"
+                    value={deleteConfirmationName}
+                    onChange={(e) => setDeleteConfirmationName(e.target.value)}
+                    placeholder={userToDelete?.name || ''}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                    disabled={deleteUserLoading}
+                  />
+                </div>
               </div>
               <AlertDialogFooter className="flex justify-end gap-2 px-6 pb-4">
                 <Button
-                  className="text-gray-900 border-none shadow-none"
-                  variant="secondary"
-                  onClick={() => setShowDeleteDialog(false)}
+                  className="text-gray-900 border-gray-300 hover:bg-gray-50"
+                  variant="outline"
+                  onClick={() => {
+                    setShowDeleteDialog(false);
+                    setDeleteConfirmationName('');
+                  }}
                   disabled={deleteUserLoading}
                 >
                   Cancel
                 </Button>
                 <Button
-                  variant="default"
-                  className="text-white"
+                  className="bg-red-600 hover:bg-red-700 text-white border-red-600"
                   onClick={handleDeleteUser}
-                  disabled={deleteUserLoading}
+                  disabled={deleteUserLoading || deleteConfirmationName !== userToDelete?.name}
                 >
                   {deleteUserLoading ? (
                     <div className="flex items-center gap-2">
@@ -1312,7 +1072,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                       Deleting...
                     </div>
                   ) : (
-                    'Delete'
+                    'Delete User'
                   )}
                 </Button>
               </AlertDialogFooter>
@@ -1325,58 +1085,59 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
 
   const activeCompanies = (orgCompanies || []).filter((c: any) => c.status === 'ACTIVE');
 
-  const handleCompanySelect = (companyId: string) => {
-    if (inviteCompanies.includes(companyId)) {
-      setInviteCompanies(inviteCompanies.filter((id) => id !== companyId));
-      setSelectAllCompanies(false);
-    } else {
-      const newSelected = [...inviteCompanies, companyId];
-      setInviteCompanies(newSelected);
-      if (newSelected.length === activeCompanies.length) setSelectAllCompanies(true);
-    }
+
+  const handleAddUser = () => {
+    setIsEditMode(false);
+    setSelectedUser(null);
+    setInviteFirstName('');
+    setInviteLastName('');
+    setInviteEmail('');
+    setAcceptCompanies(['All']);
+    setExceptCompanies([]);
+    setUserPermissions({
+      canManageUsers: false,
+      canManageQuickBooks: false
+    });
+    setShowInviteModal(true);
   };
 
-  const handleSelectAllCompanies = () => {
-    if (selectAllCompanies) {
-      setInviteCompanies([]);
-      setSelectAllCompanies(false);
-    } else {
-      setInviteCompanies(activeCompanies.map((c: any) => c.id));
-      setSelectAllCompanies(true);
-    }
+  const handleEditUser = (user: any) => {
+    setIsEditMode(true);
+    setSelectedUser(user);
+    setInviteFirstName(user.name?.split(' ')[0] || '');
+    setInviteLastName(user.name?.split(' ').slice(1).join(' ') || '');
+    setInviteEmail(user.email || '');
+    setAcceptCompanies(user.acceptCompanies || ['All']);
+    setExceptCompanies(user.exceptCompanies || []);
+    setUserPermissions({
+      canManageUsers: user.canManageUsers || false,
+      canManageQuickBooks: user.canManageQuickBooks || false
+    });
+    setShowInviteModal(true);
   };
 
   const handleSendInvite = async () => {
     // Validation
-    if (!inviteFirstName.trim() || !inviteLastName.trim() || !inviteEmail.trim() || !inviteRole) {
+    if (!inviteFirstName.trim() || !inviteLastName.trim() || !inviteEmail.trim()) {
       toast.error('All fields are required.');
       return;
     }
-    if (inviteRole !== USER_ROLES.ADMIN && inviteCompanies.length === 0) {
-      toast.error('Please select at least one company.');
-      return;
-    }
     const formData: any = {
-      organizationId: organizationId,
       firstName: inviteFirstName,
       lastName: inviteLastName,
       email: inviteEmail,
-      role: inviteRole,
+      role: 'ADMIN',
+      canManageUsers: userPermissions.canManageUsers,
+      canManageQuickBooks: userPermissions.canManageQuickBooks,
+      acceptCompanies: acceptCompanies,
+      exceptCompanies: exceptCompanies,
     };
-    if (inviteRole !== USER_ROLES.ADMIN) {
-      formData.companies = inviteCompanies;
-    }
     setInviteUserLoading(true);
     try {
       await addUserMutation.mutateAsync(formData);
       toast.success('User invited successfully!');
       setShowInviteModal(false);
-      setInviteFirstName('');
-      setInviteLastName('');
-      setInviteEmail('');
-      setInviteRole(USER_ROLES.ADMIN);
-      setInviteCompanies([]);
-      setSelectAllCompanies(false);
+      resetForm();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to invite user.');
     } finally {
@@ -1384,8 +1145,64 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     }
   };
 
+  const handleUpdateUser = async () => {
+    // Validation
+    if (!inviteFirstName.trim() || !inviteLastName.trim() || !inviteEmail.trim()) {
+      toast.error('All fields are required.');
+      return;
+    }
+    if (!selectedUser) {
+      toast.error('No user selected for update.');
+      return;
+    }
+    
+    const formData: any = {
+      userId: selectedUser.userId,
+      firstName: inviteFirstName,
+      lastName: inviteLastName,
+      email: inviteEmail,
+      role: 'ADMIN',
+      canManageUsers: userPermissions.canManageUsers,
+      canManageQuickBooks: userPermissions.canManageQuickBooks,
+      acceptCompanies: acceptCompanies,
+      exceptCompanies: exceptCompanies,
+    };
+    setInviteUserLoading(true);
+    try {
+      await updateUserMutation.mutateAsync(formData);
+      toast.success('User updated successfully!');
+      setShowInviteModal(false);
+      resetForm();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update user.');
+    } finally {
+      setInviteUserLoading(false);
+    }
+  };
+
+  const resetForm = () => {
+    setInviteFirstName('');
+    setInviteLastName('');
+    setInviteEmail('');
+    setAcceptCompanies(['All']);
+    setExceptCompanies([]);
+    setUserPermissions({
+      canManageUsers: false,
+      canManageQuickBooks: false
+    });
+    setSelectedUser(null);
+    setIsEditMode(false);
+  };
+
   const handleDeleteUser = async () => {
     if (!userToDelete) return;
+    
+    // Validate that the user typed the correct name
+    if (deleteConfirmationName !== userToDelete.name) {
+      toast.error('Please type the exact user name to confirm deletion.');
+      return;
+    }
+    
     setDeleteUserLoading(true);
     try {
       await deleteUserMutation.mutateAsync({
@@ -1395,6 +1212,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
       toast.success('User deleted successfully!');
       setShowDeleteDialog(false);
       setUserToDelete(null);
+      setDeleteConfirmationName('');
     } catch (err: any) {
       toast.error(err?.message || 'Failed to delete user.');
     } finally {
@@ -1402,43 +1220,6 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     }
   };
 
-  const handleCompanyAccessChange = (companyId: string, value: string) => {
-    setCompanyAccessDraft((prev) => {
-      if (value === 'Full Access') {
-        return Array.from(new Set([...prev, companyId]));
-      } else {
-        return prev.filter((id) => id !== companyId);
-      }
-    });
-  };
-
-  const isCompanyAccessChanged = () => {
-    // Compare sorted arrays
-    const a = [...originalCompanyAccess].sort();
-    const b = [...companyAccessDraft].sort();
-    return a.length !== b.length || a.some((id, i) => id !== b[i]);
-  };
-
-  const handleSaveCompanyAccess = async () => {
-    if (!selectedUser) return;
-    const payload = {
-      organizationId: selectedUser.organizationId,
-      userId: selectedUser.userId,
-      role: selectedUser.roleId,
-      companies: companyAccessDraft,
-    };
-    setUpdateUserLoading(true);
-    try {
-      await updateUserMutation.mutateAsync(payload);
-      toast.success('User access updated successfully!');
-      setShowCompanyModal(false);
-      setSelectedUser(null);
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to update user access.');
-    } finally {
-      setUpdateUserLoading(false);
-    }
-  };
 
   const handleBackClick = () => {
     console.log('handleBackClick called');
@@ -1489,7 +1270,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
       <div className="flex w-full h-full gap-5 px-6 justify-center">
         {/* Settings Sidebar */}
         <div className="min-w-fit text-wrap flex justify-end">
-          <nav className="text-base items-start flex flex-col h-[calc(100vh-200px)] justify-between">
+          <nav className="text-base items-start flex flex-col h-[calc(100vh-200px)]">
             <div className="space-y-3">
               {/* <button
                 onClick={() => handleSectionChange('data-connections')}
@@ -1525,16 +1306,6 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                 Users & Roles
               </button>
             </div>
-
-            <Button
-              onClick={handleLogout}
-              variant={'destructive'}
-              className={
-                'cursor-pointer block rounded-md text-gray-700 hover:bg-gray-200 px-3 py-2 bg-gray-100 font-medium  mt-auto'
-              }
-            >
-              Logout
-            </Button>
           </nav>
         </div>
 
