@@ -228,9 +228,17 @@ const Navbar: FC<NavbarProps> = ({
                 <Settings className="h-4 w-4 text-gray-500" />
                 <span>Settings</span>
               </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={() => window.open('https://help.finboard.ai/en', '_blank')}
+                className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus-visible:ring-0 focus-visible:border-0 rounded-md"
+              >
+                <HelpCircle className="h-4 w-4 text-gray-500" />
+                <span>Help Center</span>
+              </DropdownMenuItem>
               
               <DropdownMenuItem
-                className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-red-600 hover:bg-red-50 focus:bg-red-50 focus-visible:ring-0 focus-visible:border-0 rounded-md"
+                className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-red-600 hover:bg-red-50 focus:bg-red-50"
                 onClick={handleLogout}
               >
                 <LogOut className="h-4 w-4 text-red-600" />
