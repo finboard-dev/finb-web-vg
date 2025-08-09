@@ -23,7 +23,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils';
 import { EditableField } from '@/components/ui/editable-field';
 import { ReadOnlyField } from '@/components/ui/read-only-field';
-import { TagList } from '@/components/ui/tag-list';
 import { PermissionsSelector, UserPermissions } from '@/components/ui/permissions-selector';
 import {
   Dialog as AlertDialog,
@@ -630,7 +629,20 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                 </div>
                 
                 <div className="flex-1 max-w-md">
-                  <TagList tags={selectedOrganization.enabledFeatures || []} />
+                  <div className="flex flex-wrap gap-2">
+                    {(selectedOrganization.enabledFeatures || []).length > 0 ? (
+                      (selectedOrganization.enabledFeatures || []).map((feature: string) => (
+                        <span
+                          key={feature}
+                          className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium"
+                        >
+                          {feature}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-gray-400 text-sm">—</span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -788,8 +800,8 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   <TableHeader className="bg-gray-50">
                     <TableRow className="bg-gray-50 border-b border-gray-200">
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Name</TableHead>
-                      <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Email</TableHead>
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Company Access</TableHead>
+                      <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Permissions</TableHead>
                       {isSuperAdmin && (
                         <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Action</TableHead>
                       )}
@@ -812,11 +824,11 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                             index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                           }`}
                         >
-                          <TableCell className="px-6 py-4 font-medium text-gray-900 border-r border-gray-200">
-                            {user.name}
-                          </TableCell>
-                          <TableCell className="px-6 py-4 text-gray-600 border-r border-gray-200">
-                            {user.email}
+                          <TableCell className="px-6 py-4 border-r border-gray-200">
+                            <div className="flex flex-col">
+                              <span className="font-medium text-gray-900">{user.name}</span>
+                              <span className="text-xs text-gray-500">{user.email}</span>
+                            </div>
                           </TableCell>
                           <TableCell className="px-6 py-4 border-r border-gray-200">
                             {user.roleId === 'SUPER_ADMIN' ? (
@@ -871,6 +883,23 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                                 }
                               })()
                             )}
+                          </TableCell>
+                          <TableCell className="px-6 py-4 border-r border-gray-200">
+                            <div className="flex flex-wrap gap-2">
+                              {user.canManageUsers && (
+                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium">
+                                  Manage Users
+                                </span>
+                              )}
+                              {user.canManageQuickBooks && (
+                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium">
+                                  Manage Entities
+                                </span>
+                              )}
+                              {!user.canManageUsers && !user.canManageQuickBooks && (
+                                <span className="text-gray-400 text-sm">—</span>
+                              )}
+                            </div>
                           </TableCell>
                           {isSuperAdmin && (
                             <TableCell className="px-6 py-4">
