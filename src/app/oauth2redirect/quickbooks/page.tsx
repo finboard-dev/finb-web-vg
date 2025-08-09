@@ -40,7 +40,9 @@ function CallbackHandler() {
       role: {
         id: roleData.id,
         name: roleData.name,
-        permissions: [],
+        key: roleData.key,
+        canManageUsers: roleData.canManageUsers,
+        canManageQuickBooks: roleData.canManageQuickBooks,
       },
     };
   };

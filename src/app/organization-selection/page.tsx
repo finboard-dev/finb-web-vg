@@ -216,7 +216,9 @@ const OrganizationSelectionPage = () => {
           role: {
             id: newRole.id,
             name: newRole.name,
-            permissions: [], // You might need to fetch permissions separately
+            key: newRole.key,
+            canManageUsers: newRole.canManageUsers,
+            canManageQuickBooks: newRole.canManageQuickBooks,
           },
         };
 
@@ -263,7 +265,8 @@ const OrganizationSelectionPage = () => {
                   id: newRole.id,
                   key: newRole.key,
                   name: newRole.name,
-                  permissions: [],
+                  canManageUsers: newRole.canManageUsers,
+                  canManageQuickBooks: newRole.canManageQuickBooks,
                 },
                 selectedOrganization: organizationToSelect,
                 organizations: updatedOrganizations,
@@ -365,8 +368,10 @@ const OrganizationSelectionPage = () => {
         companies: [], // Will be populated when companies are loaded
         role: {
           id: orgToSelect.role.id,
+          key: orgToSelect.role.key,
           name: orgToSelect.role.name,
-          permissions: [], // You might need to fetch permissions separately
+          canManageUsers: orgToSelect.role.canManageUsers,
+          canManageQuickBooks: orgToSelect.role.canManageQuickBooks,
         },
       };
 
@@ -383,7 +388,8 @@ const OrganizationSelectionPage = () => {
           id: orgToSelect.role.id,
           key: orgToSelect.role.key,
           name: orgToSelect.role.name,
-          permissions: [], // You might need to fetch permissions separately
+          canManageUsers: orgToSelect.role.canManageUsers,
+          canManageQuickBooks: orgToSelect.role.canManageQuickBooks,
         },
         selectedOrganization: organizationToSelect,
         newUser: false, // Explicitly set newUser to false
@@ -429,7 +435,7 @@ const OrganizationSelectionPage = () => {
               const newOrganization = response.organization;
               const newRole = response.role;
 
-              const organizationToSelect = {
+          const organizationToSelect = {
                 id: newOrganization.id,
                 name: newOrganization.name,
                 status: newOrganization.status,
@@ -439,8 +445,10 @@ const OrganizationSelectionPage = () => {
                 companies: [],
                 role: {
                   id: newRole.id,
+                  key: newRole.key,
                   name: newRole.name,
-                  permissions: [],
+                  canManageUsers: newRole.canManageUsers,
+                  canManageQuickBooks: newRole.canManageQuickBooks,
                 },
               };
 
@@ -484,7 +492,8 @@ const OrganizationSelectionPage = () => {
                         id: newRole.id,
                         key: newRole.key,
                         name: newRole.name,
-                        permissions: [],
+                        canManageUsers: newRole.canManageUsers,
+                        canManageQuickBooks: newRole.canManageQuickBooks,
                       },
                       selectedOrganization: organizationToSelect,
                       organizations: updatedOrganizations,
@@ -565,7 +574,7 @@ const OrganizationSelectionPage = () => {
       }
 
       // Create the organization object in the expected format
-      const organizationToSelect = {
+        const organizationToSelect = {
         id: selectedOrg.organization.id,
         name: selectedOrg.organization.name,
         status: selectedOrg.organization.status,
@@ -575,8 +584,10 @@ const OrganizationSelectionPage = () => {
         companies: [], // Will be populated when companies are loaded
         role: {
           id: selectedOrg.role.id,
+          key: selectedOrg.role.key,
           name: selectedOrg.role.name,
-          permissions: [], // You might need to fetch permissions separately
+          canManageUsers: selectedOrg.role.canManageUsers,
+          canManageQuickBooks: selectedOrg.role.canManageQuickBooks,
         },
       };
 
@@ -593,7 +604,8 @@ const OrganizationSelectionPage = () => {
           id: selectedOrg.role.id,
           key: selectedOrg.role.key,
           name: selectedOrg.role.name,
-          permissions: [], // You might need to fetch permissions separately
+          canManageUsers: selectedOrg.role.canManageUsers,
+          canManageQuickBooks: selectedOrg.role.canManageQuickBooks,
         },
         selectedOrganization: organizationToSelect,
         newUser: false, // Explicitly set newUser to false

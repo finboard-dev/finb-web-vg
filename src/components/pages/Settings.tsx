@@ -23,7 +23,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils';
 import { EditableField } from '@/components/ui/editable-field';
 import { ReadOnlyField } from '@/components/ui/read-only-field';
-import { TagList } from '@/components/ui/tag-list';
 import { PermissionsSelector, UserPermissions } from '@/components/ui/permissions-selector';
 import {
   Dialog as AlertDialog,
@@ -33,6 +32,7 @@ import {
   DialogFooter as AlertDialogFooter,
 } from '@/components/ui/dialog';
 import { useUrlParams } from '@/lib/utils/urlParams';
+import { selectHasManageUsersPermission } from '@/lib/store/slices/userSlice';
 import {
   useOrganizationConnections,
   useAddConnection,
@@ -75,6 +75,16 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   const userData = store.getState().user.user;
 
   const isSuperAdmin = userData?.role?.key === 'SUPER_ADMIN';
+  const canManageUsers = useAppSelector(selectHasManageUsersPermission);
+  const canViewUsersRoles = canManageUsers;
+  const canViewOrganization = isSuperAdmin;
+
+  // If user cannot view any settings section, redirect away
+  useEffect(() => {
+    if (!canViewUsersRoles && !canViewOrganization) {
+      navigateToContent('chat');
+    }
+  }, [canViewUsersRoles, canViewOrganization, navigateToContent]);
 
   // Debug logging
   console.log('Settings component state:', {
@@ -169,6 +179,24 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     // Use the new navigateToChatSettings function for the chat settings route
     navigateToChatSettings(section);
   };
+
+  // Ensure current section is allowed
+  useEffect(() => {
+    if (activeSection === 'users-roles' && !canViewUsersRoles) {
+      if (canViewOrganization) {
+        handleSectionChange('organization');
+      } else {
+        navigateToContent('chat');
+      }
+    }
+    if (activeSection === 'organization' && !canViewOrganization) {
+      if (canViewUsersRoles) {
+        handleSectionChange('users-roles');
+      } else {
+        navigateToContent('chat');
+      }
+    }
+  }, [activeSection, canViewUsersRoles, canViewOrganization]);
 
   const companyPermissions = {
     Finboard: 'Full Access',
@@ -630,7 +658,20 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                 </div>
                 
                 <div className="flex-1 max-w-md">
-                  <TagList tags={selectedOrganization.enabledFeatures || []} />
+                  <div className="flex flex-wrap gap-2">
+                    {(selectedOrganization.enabledFeatures || []).length > 0 ? (
+                      (selectedOrganization.enabledFeatures || []).map((feature: string) => (
+                        <span
+                          key={feature}
+                          className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium"
+                        >
+                          {feature}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-gray-400 text-sm">—</span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -740,7 +781,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                 />
               </div>
             </div>
-            {isSuperAdmin && (
+            {canManageUsers && (
               <div className="flex items-center gap-2">
                 <Button
                   onClick={() => refetchUsers()}
@@ -788,9 +829,9 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   <TableHeader className="bg-gray-50">
                     <TableRow className="bg-gray-50 border-b border-gray-200">
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Name</TableHead>
-                      <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Email</TableHead>
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Company Access</TableHead>
-                      {isSuperAdmin && (
+                    <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Permissions</TableHead>
+                      {canManageUsers && (
                         <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Action</TableHead>
                       )}
                     </TableRow>
@@ -798,7 +839,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                   <TableBody className="bg-white overflow-y-auto max-h-[200px]">
                     {filteredOrgUsers.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={isSuperAdmin ? 4 : 3} className="text-center py-8 text-gray-500">
+                        <TableCell colSpan={canManageUsers ? 4 : 3} className="text-center py-8 text-gray-500">
                           {searchTerm
                             ? 'No users found matching your search criteria.'
                             : 'No users found.'}
@@ -812,11 +853,11 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                             index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                           }`}
                         >
-                          <TableCell className="px-6 py-4 font-medium text-gray-900 border-r border-gray-200">
-                            {user.name}
-                          </TableCell>
-                          <TableCell className="px-6 py-4 text-gray-600 border-r border-gray-200">
-                            {user.email}
+                          <TableCell className="px-6 py-4 border-r border-gray-200">
+                            <div className="flex flex-col">
+                              <span className="font-medium text-gray-900">{user.name}</span>
+                              <span className="text-xs text-gray-500">{user.email}</span>
+                            </div>
                           </TableCell>
                           <TableCell className="px-6 py-4 border-r border-gray-200">
                             {user.roleId === 'SUPER_ADMIN' ? (
@@ -872,7 +913,30 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                               })()
                             )}
                           </TableCell>
-                          {isSuperAdmin && (
+                          <TableCell className="px-6 py-4 border-r border-gray-200">
+                            {user.roleId === 'SUPER_ADMIN' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium">
+                                All Permissions
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {user.canManageUsers && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium">
+                                    Manage Users
+                                  </span>
+                                )}
+                                {user.canManageQuickBooks && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium">
+                                    Manage Entities
+                                  </span>
+                                )}
+                                {!user.canManageUsers && !user.canManageQuickBooks && (
+                                  <span className="text-gray-400 text-sm">—</span>
+                                )}
+                              </div>
+                            )}
+                          </TableCell>
+                          {canManageUsers && (
                             <TableCell className="px-6 py-4">
                               {user.roleId === 'SUPER_ADMIN' ? (
                                 <span className="text-gray-400">--</span>
@@ -1085,6 +1149,10 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
 
 
   const handleAddUser = () => {
+    if (!canManageUsers) {
+      toast.error('You do not have permission to manage users.');
+      return;
+    }
     setIsEditMode(false);
     setSelectedUser(null);
     setInviteFirstName('');
@@ -1100,6 +1168,10 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   };
 
   const handleEditUser = (user: any) => {
+    if (!canManageUsers) {
+      toast.error('You do not have permission to manage users.');
+      return;
+    }
     setIsEditMode(true);
     setSelectedUser(user);
     setInviteFirstName(user.name?.split(' ')[0] || '');
@@ -1193,6 +1265,10 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   };
 
   const handleDeleteUser = async () => {
+    if (!canManageUsers) {
+      toast.error('You do not have permission to manage users.');
+      return;
+    }
     if (!userToDelete) return;
     
     // Validate that the user typed the correct name
@@ -1287,22 +1363,26 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                 Profile
               </button> */}
 
-              <button
-                onClick={() => handleSectionChange('organization')}
-                className={`block rounded-md px-3 py-2 font-medium ${
-                  activeSection === 'organization' ? 'bg-gray-100' : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                Organization
-              </button>
-              <button
-                onClick={() => handleSectionChange('users-roles')}
-                className={`block rounded-md px-3 py-2 font-medium ${
-                  activeSection === 'users-roles' ? 'bg-gray-100' : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                Users & Roles
-              </button>
+              {canViewOrganization && (
+                <button
+                  onClick={() => handleSectionChange('organization')}
+                  className={`block rounded-md px-3 py-2 font-medium ${
+                    activeSection === 'organization' ? 'bg-gray-100' : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  Organization
+                </button>
+              )}
+              {canViewUsersRoles && (
+                <button
+                  onClick={() => handleSectionChange('users-roles')}
+                  className={`block rounded-md px-3 py-2 font-medium ${
+                    activeSection === 'users-roles' ? 'bg-gray-100' : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  Users & Roles
+                </button>
+              )}
             </div>
           </nav>
         </div>
@@ -1316,8 +1396,8 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
               <>
                 {/* {activeSection === 'data-connections' && renderDataConnections()} */}
                 {/* {activeSection === 'profile' && renderProfile()} */}
-                {activeSection === 'users-roles' && renderUsersRoles()}
-                {activeSection === 'organization' && renderOrganization()}
+                {activeSection === 'users-roles' && canViewUsersRoles && renderUsersRoles()}
+                {activeSection === 'organization' && canViewOrganization && renderOrganization()}
                 {/*{activeSection === "logout" && renderLogout()}*/}
               </>
             )}

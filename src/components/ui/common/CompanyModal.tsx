@@ -329,8 +329,10 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
         companies: [],
         role: {
           id: userOrg.role.id,
+          key: userOrg.role.key,
           name: userOrg.role.name,
-          permissions: [],
+          canManageUsers: userOrg.role.canManageUsers,
+          canManageQuickBooks: userOrg.role.canManageQuickBooks,
         },
       };
 
@@ -343,7 +345,8 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
             id: userOrg.role.id,
             key: userOrg.role.key,
             name: userOrg.role.name,
-            permissions: [],
+            canManageUsers: userOrg.role.canManageUsers,
+            canManageQuickBooks: userOrg.role.canManageQuickBooks,
           },
           selectedOrganization: organizationToSelect,
         };

@@ -21,7 +21,7 @@ import { initializeNewChat, setActiveChatId, setChatsFromAPI } from '@/lib/store
 import type { MessageType, ContentPart, AllChats } from '@/types/chat';
 import { setMainContent } from '@/lib/store/slices/uiSlice';
 
-import { Company } from '@/lib/store/slices/userSlice';
+import { Company, selectHasManageUsersPermission } from '@/lib/store/slices/userSlice';
 import { useUrlParams } from '@/lib/utils/urlParams';
 import { Avatar } from '@radix-ui/react-avatar';
 import { setSelectedCompany, setSelectedOrganization, selectUser } from '@/lib/store/slices/userSlice';
@@ -56,6 +56,8 @@ const ChatSidebarClient = () => {
   const selectedOrganization = useAppSelector(selectSelectedOrganization);
   const user = useAppSelector(selectUser);
   const userOrganizations = useAppSelector((state) => state.user.user?.organizations || []);
+  const isSuperAdmin = useAppSelector((state) => state.user.user?.role?.key === 'SUPER_ADMIN');
+  const canManageUsers = useAppSelector(selectHasManageUsersPermission);
 
   // Get sidebar state from URL parameters (source of truth)
   const isSidebarOpen = isParamSet(componentId, 'open');
@@ -513,18 +515,20 @@ const ChatSidebarClient = () => {
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    id="settings-button"
-                    className="h-8 w-8 hover:bg-gray-200"
-                    onClick={handleSettingsClick}
-                    title="Settings"
-                  >
-                    <Settings className="h-5 w-5" />
-                  </Button>
-                </div>
+                {(isSuperAdmin || canManageUsers) && (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      id="settings-button"
+                      className="h-8 w-8 hover:bg-gray-200"
+                      onClick={handleSettingsClick}
+                      title="Settings"
+                    >
+                      <Settings className="h-5 w-5" />
+                    </Button>
+                  </div>
+                )}
               </>
             ) : (
               <div className="flex items-center gap-1">
@@ -575,8 +579,10 @@ const ChatSidebarClient = () => {
                             companies: [],
                             role: {
                               id: org.role.id,
+                              key: org.role.key,
                               name: org.role.name,
-                              permissions: [],
+                              canManageUsers: org.role.canManageUsers,
+                              canManageQuickBooks: org.role.canManageQuickBooks,
                             },
                           };
                           dispatch(setSelectedOrganization(organizationToSelect));
@@ -589,7 +595,8 @@ const ChatSidebarClient = () => {
                                 id: org.role.id,
                                 key: org.role.key,
                                 name: org.role.name,
-                                permissions: [],
+                                canManageUsers: org.role.canManageUsers,
+                                canManageQuickBooks: org.role.canManageQuickBooks,
                               },
                               selectedOrganization: organizationToSelect,
                             };

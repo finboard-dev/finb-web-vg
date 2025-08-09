@@ -81,7 +81,6 @@ export interface Assistant {
 export interface CompanyRole {
   id: string;
   name: string;
-  permissions: string[];
 }
 
 export interface ChatConversation {

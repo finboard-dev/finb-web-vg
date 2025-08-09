@@ -74,11 +74,35 @@ export const useLogin = () => {
           selectedOrganization: user.selectedOrganization
         });
         
+        // Normalize selectedOrganization shape from API if present
+        let normalizedSelectedOrg: any = undefined;
+        if (user.selectedOrganization && (user as any).selectedOrganization.organization) {
+          const sel = (user as any).selectedOrganization;
+          normalizedSelectedOrg = {
+            id: sel.organization.id,
+            name: sel.organization.name,
+            status: sel.organization.status,
+            legalName: sel.organization.legalName,
+            enabledFeatures: sel.organization.enabledFeatures || [],
+            billingEmail: sel.organization.billingEmail,
+            contactEmail: sel.organization.contactEmail,
+            companies: [],
+            role: {
+              id: sel.role.id,
+              key: sel.role.key,
+              name: sel.role.name,
+              canManageUsers: sel.role.canManageUsers,
+              canManageQuickBooks: sel.role.canManageQuickBooks,
+            },
+          };
+        }
+        
         // Simply set the user data and let the OAuth callback handle redirects
         const userData = {
           token: response.token,
           user: user,
-        };
+          selectedOrganization: normalizedSelectedOrg,
+        } as any;
         dispatch(setUserData(userData));
         
         // Don't handle redirects here - let the OAuth callback page handle it

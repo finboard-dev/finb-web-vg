@@ -127,7 +127,9 @@ export const useUrlSync = (options: UrlSyncOptions = {}) => {
       role: {
         id: userOrg.role.id,
         name: userOrg.role.name,
-        permissions: [],
+        key: userOrg.role.key,
+        canManageUsers: userOrg.role.canManageUsers,
+        canManageQuickBooks: userOrg.role.canManageQuickBooks,
       },
     };
     validationCache.current.orgs[orgId] = organization;
@@ -181,7 +183,9 @@ export const useUrlSync = (options: UrlSyncOptions = {}) => {
           role: {
             id: userOrg.role.id,
             name: userOrg.role.name,
-            permissions: [],
+            key: userOrg.role.key,
+            canManageUsers: userOrg.role.canManageUsers,
+            canManageQuickBooks: userOrg.role.canManageQuickBooks,
           },
         };
         dispatch(setSelectedOrganization(organization));
