@@ -30,13 +30,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -455,39 +449,37 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
   // Multi-entity form handlers
   const handleSubEntityToggle = (companyId: string) => {
     setSelectedSubEntities((prev) => {
-      const newSelected = prev.includes(companyId) 
-        ? prev.filter((id) => id !== companyId) 
-        : [...prev, companyId];
-      
+      const newSelected = prev.includes(companyId) ? prev.filter((id) => id !== companyId) : [...prev, companyId];
+
       // Update form
-      setCreateForm(prevForm => ({
+      setCreateForm((prevForm) => ({
         ...prevForm,
-        sub_entities: newSelected
+        sub_entities: newSelected,
       }));
-      
+
       // Set default contribution of 100% for newly selected companies
       if (newSelected.includes(companyId) && !prev.includes(companyId)) {
-        setContributions(prevContributions => ({
+        setContributions((prevContributions) => ({
           ...prevContributions,
-          [companyId]: 100
+          [companyId]: 100,
         }));
       } else if (!newSelected.includes(companyId)) {
         // Remove contribution when company is deselected
-        setContributions(prevContributions => {
+        setContributions((prevContributions) => {
           const newContributions = { ...prevContributions };
           delete newContributions[companyId];
           return newContributions;
         });
       }
-      
+
       return newSelected;
     });
   };
 
   const handleContributionChange = (companyId: string, percentage: number) => {
-    setContributions(prev => ({
+    setContributions((prev) => ({
       ...prev,
-      [companyId]: percentage
+      [companyId]: percentage,
     }));
   };
 
@@ -504,9 +496,9 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
 
     try {
       // Transform sub_entities to include contributions
-      const subEntities = selectedSubEntities.map(id => ({
+      const subEntities = selectedSubEntities.map((id) => ({
         id,
-        contribution: contributions[id] || 100
+        contribution: contributions[id] || 100,
       }));
 
       await createMultiEntityMutation.mutateAsync({
@@ -810,12 +802,12 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Financial Year Start</label>
-              <Select 
-                value={createForm.financial_year_start} 
+              <Select
+                value={createForm.financial_year_start}
                 onValueChange={(value) =>
-                  setCreateForm(prev => ({
+                  setCreateForm((prev) => ({
                     ...prev,
-                    financial_year_start: value
+                    financial_year_start: value,
                   }))
                 }
               >
@@ -845,27 +837,30 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
               <label className="block text-xs font-medium text-gray-700">Sub-Entities</label>
               <span className="text-xs font-medium text-gray-700">% Contribution</span>
             </div>
-            
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+
+            <div className="flex-1 pb-2 overflow-y-auto space-y-2 pr-1">
               {allNonMultiEntityCompanies.map((company) => {
                 const isSelected = selectedSubEntities.includes(company.id);
                 return (
-                  <div 
-                    key={company.id} 
-                    className="flex items-center justify-between p-2.5 rounded-md hover:bg-gray-50 transition-colors duration-200 min-h-[44px] bg-white"
+                  <div
+                    key={company.id}
+                    className="flex select-none items-center justify-between p-2.5 rounded-md hover:bg-gray-50 transition-colors duration-200 min-h-[44px] bg-white"
                   >
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <Checkbox
                         id={company.id}
                         checked={isSelected}
                         onCheckedChange={() => handleSubEntityToggle(company.id)}
-                        className="w-4 h-4 flex-shrink-0"
+                        className="w-4 h-4 data-[state=checked]:bg-white data-[state=checked]:text-[#007aff] data-[state=checked]:border-[#007aff]"
                       />
-                      <label htmlFor={company.id} className="text-sm text-gray-700 cursor-pointer flex-1 font-medium truncate">
+                      <label
+                        htmlFor={company.id}
+                        className="text-sm text-gray-700 cursor-pointer flex-1 font-medium truncate"
+                      >
                         {company.name}
                       </label>
                     </div>
-                    
+
                     {/* Contribution Input - show when selected */}
                     {isSelected && (
                       <div className="w-20 relative flex-shrink-0">
@@ -874,13 +869,13 @@ export const CompanyModal: React.FC<OrganizationModalProps> = ({ onCompanyChange
                           value={contributions[company.id]?.toString() || '100'}
                           onChange={(e) => {
                             const inputValue = e.target.value;
-                            
+
                             // Allow empty input
                             if (inputValue === '') {
                               handleContributionChange(company.id, 0);
                               return;
                             }
-                            
+
                             // Validate percentage format (up to 2 decimal places)
                             const regex = /^\d{0,3}(\.\d{0,2})?$/;
                             if (regex.test(inputValue)) {

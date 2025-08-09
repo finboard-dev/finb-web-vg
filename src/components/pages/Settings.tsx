@@ -107,7 +107,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
   const [exceptCompanies, setExceptCompanies] = useState<string[]>([]);
   const [userPermissions, setUserPermissions] = useState<UserPermissions>({
     canManageUsers: false,
-    canManageQuickBooks: false
+    canManageQuickBooks: false,
   });
 
   const [userToDelete, setUserToDelete] = useState<any>(null);
@@ -206,7 +206,6 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     FindOnline: 'Full Access',
     'Coca Cola': 'Full Access',
   };
-
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('en-US', {
@@ -592,91 +591,88 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
           </div>
         </CardHeader>
         <CardContent className="bg-white px-6 pt-4 pb-6">
-            <div className="space-y-0">
-              {/* Organization Name */}
-              <EditableField
-                label="Organization Name"
-                value={selectedOrganization.name}
-                onSave={handleSaveOrgName}
-                isLoading={updateOrgNameMutation.isPending}
-                required
-                placeholder="Enter organization name"
-              />
+          <div className="space-y-0">
+            {/* Organization Name */}
+            <EditableField
+              label="Organization Name"
+              value={selectedOrganization.name}
+              onSave={handleSaveOrgName}
+              isLoading={updateOrgNameMutation.isPending}
+              required
+              placeholder="Enter organization name"
+            />
 
-              {/* Legal Name */}
-              <EditableField
-                label="Legal Name"
-                value={selectedOrganization.legalName || selectedOrganization.name || ''}
-                
-                onSave={handleSaveLegalName}
-                required
-                isLoading={updateOrgNameMutation.isPending}
-                placeholder="Enter legal name"
-              />
+            {/* Legal Name */}
+            <EditableField
+              label="Legal Name"
+              value={selectedOrganization.legalName || selectedOrganization.name || ''}
+              onSave={handleSaveLegalName}
+              required
+              isLoading={updateOrgNameMutation.isPending}
+              placeholder="Enter legal name"
+            />
 
-              {/* Contact Email */}
-              <EditableField
-                label="Contact Email"
-                value={selectedOrganization.contactEmail || ''}
-                onSave={handleSaveContactEmail}
-                required
-                isLoading={updateOrgNameMutation.isPending}
-                placeholder="Enter contact email"
-              />
+            {/* Contact Email */}
+            <EditableField
+              label="Contact Email"
+              value={selectedOrganization.contactEmail || ''}
+              onSave={handleSaveContactEmail}
+              required
+              isLoading={updateOrgNameMutation.isPending}
+              placeholder="Enter contact email"
+            />
 
-              {/* Billing Email */}
-              <EditableField
-                label="Billing Email"
-                value={selectedOrganization.billingEmail || ''}
-                onSave={handleSaveBillingEmail}
-                required
-                isLoading={updateOrgNameMutation.isPending}
-                placeholder="Enter billing email"
-              />
+            {/* Billing Email */}
+            <EditableField
+              label="Billing Email"
+              value={selectedOrganization.billingEmail || ''}
+              onSave={handleSaveBillingEmail}
+              required
+              isLoading={updateOrgNameMutation.isPending}
+              placeholder="Enter billing email"
+            />
 
-              {/* Status - Read Only */}
-              <ReadOnlyField
-                label="Status"
-                value={
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`w-2 h-2 rounded-full ${
-                        selectedOrganization.status === 'ACTIVE' ? 'bg-green-500' : 'bg-gray-400'
-                      }`}
-                    />
-                    <span className="text-sm text-gray-900 capitalize">
-                      {selectedOrganization.status.toLowerCase()}
-                    </span>
-                  </div>
-                }
-              />
-
-              {/* Enabled Features - Read Only */}
-              <div className="flex items-start justify-between py-4 border-b border-gray-100 last:border-b-0">
-                <div className="w-48 flex-shrink-0 pt-2">
-                  <label className="text-sm font-medium text-gray-900">Enabled Features</label>
+            {/* Status - Read Only */}
+            <ReadOnlyField
+              label="Status"
+              value={
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`w-2 h-2 rounded-full ${
+                      selectedOrganization.status === 'ACTIVE' ? 'bg-green-500' : 'bg-gray-400'
+                    }`}
+                  />
+                  <span className="text-sm text-gray-900 capitalize">{selectedOrganization.status.toLowerCase()}</span>
                 </div>
-                
-                <div className="flex-1 max-w-md">
-                  <div className="flex flex-wrap gap-2">
-                    {(selectedOrganization.enabledFeatures || []).length > 0 ? (
-                      (selectedOrganization.enabledFeatures || []).map((feature: string) => (
-                        <span
-                          key={feature}
-                          className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium"
-                        >
-                          {feature}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-gray-400 text-sm">—</span>
-                    )}
-                  </div>
+              }
+            />
+
+            {/* Enabled Features - Read Only */}
+            <div className="flex items-start justify-between py-4 border-b border-gray-100 last:border-b-0">
+              <div className="w-48 flex-shrink-0 pt-2">
+                <label className="text-sm font-medium text-gray-900">Enabled Features</label>
+              </div>
+
+              <div className="flex-1 max-w-md">
+                <div className="flex flex-wrap gap-2">
+                  {(selectedOrganization.enabledFeatures || []).length > 0 ? (
+                    (selectedOrganization.enabledFeatures || []).map((feature: string) => (
+                      <span
+                        key={feature}
+                        className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium"
+                      >
+                        {feature}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-gray-400 text-sm">—</span>
+                  )}
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </CardContent>
+      </Card>
     );
   };
 
@@ -754,8 +750,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
       const term = searchTerm.trim().toLowerCase();
       if (!term) return true;
       return (
-        (user.name && user.name.toLowerCase().includes(term)) ||
-        (user.email && user.email.toLowerCase().includes(term))
+        (user.name && user.name.toLowerCase().includes(term)) || (user.email && user.email.toLowerCase().includes(term))
       );
     });
 
@@ -830,7 +825,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                     <TableRow className="bg-gray-50 border-b border-gray-200">
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Name</TableHead>
                       <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Company Access</TableHead>
-                    <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Permissions</TableHead>
+                      <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Permissions</TableHead>
                       {canManageUsers && (
                         <TableHead className="text-gray-600 font-medium px-6 py-4 bg-gray-50">Action</TableHead>
                       )}
@@ -840,9 +835,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                     {filteredOrgUsers.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={canManageUsers ? 4 : 3} className="text-center py-8 text-gray-500">
-                          {searchTerm
-                            ? 'No users found matching your search criteria.'
-                            : 'No users found.'}
+                          {searchTerm ? 'No users found matching your search criteria.' : 'No users found.'}
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -867,7 +860,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                                 // Handle new API structure with acceptCompanies and exceptCompanies
                                 const acceptCompanies = user.acceptCompanies || [];
                                 const exceptCompanies = user.exceptCompanies || [];
-                                
+
                                 if (acceptCompanies.includes('All')) {
                                   if (exceptCompanies.length > 0) {
                                     // All except some companies
@@ -875,9 +868,12 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                                       const company = (orgCompanies || []).find((c: any) => c.id === companyId);
                                       return company?.name || companyId;
                                     });
-                                    const displayText = exceptNames.length > 2 
-                                      ? `All except ${exceptNames.slice(0, 2).join(', ')}, ${exceptNames.length - 2} more`
-                                      : `All except ${exceptNames.join(', ')}`;
+                                    const displayText =
+                                      exceptNames.length > 2
+                                        ? `All except ${exceptNames.slice(0, 2).join(', ')}, ${
+                                            exceptNames.length - 2
+                                          } more`
+                                        : `All except ${exceptNames.join(', ')}`;
                                     return (
                                       <span className="text-gray-600" title={`All except ${exceptNames.join(', ')}`}>
                                         {displayText}
@@ -894,9 +890,11 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                                     return company?.name || companyId;
                                   });
                                   const accessString = companyNames.length > 0 ? companyNames.join(', ') : 'No Company';
-                                  
+
                                   if (companyNames.length > 2) {
-                                    const displayText = `${companyNames.slice(0, 2).join(', ')}, ${companyNames.length - 2} more`;
+                                    const displayText = `${companyNames.slice(0, 2).join(', ')}, ${
+                                      companyNames.length - 2
+                                    } more`;
                                     return (
                                       <span className="text-gray-600" title={accessString}>
                                         {displayText}
@@ -972,22 +970,24 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
             )}
           </div>
 
-
           {/* Invite/Manage Users Modal */}
           {showInviteModal && (
             <div
               className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
               onClick={() => setShowInviteModal(false)}
             >
-              <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+              <div
+                className="bg-white rounded-lg shadow-xl w-full max-w-2xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-gray-200">
                   <div>
-                    <h2 className="text-xl font-semibold text-gray-900">
-                      {isEditMode ? 'Edit User' : 'Invite User'}
-                    </h2>
+                    <h2 className="text-xl font-semibold text-gray-900">{isEditMode ? 'Edit User' : 'Invite User'}</h2>
                     <p className="text-sm text-gray-500 mt-1">
-                      {isEditMode ? 'Update user details and permissions' : 'Enter emails and select a role to invite users'}
+                      {isEditMode
+                        ? 'Update user details and permissions'
+                        : 'Enter emails and select a role to invite users'}
                     </p>
                   </div>
                   <X
@@ -1067,8 +1067,10 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                         {isEditMode ? 'Updating...' : 'Sending Invite...'}
                       </>
+                    ) : isEditMode ? (
+                      'Update User'
                     ) : (
-                      isEditMode ? 'Update User' : 'Send Invite'
+                      'Send Invite'
                     )}
                   </button>
                 </div>
@@ -1077,12 +1079,15 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
           )}
 
           {/* Delete User Alert Dialog */}
-          <AlertDialog open={showDeleteDialog} onOpenChange={(open) => {
-            setShowDeleteDialog(open);
-            if (!open) {
-              setDeleteConfirmationName('');
-            }
-          }}>
+          <AlertDialog
+            open={showDeleteDialog}
+            onOpenChange={(open) => {
+              setShowDeleteDialog(open);
+              if (!open) {
+                setDeleteConfirmationName('');
+              }
+            }}
+          >
             <AlertDialogContent className="max-w-md bg-white border border-gray-200 shadow-xl rounded-lg">
               <AlertDialogHeader className="px-6 pt-6 pb-4">
                 <AlertDialogTitle className="text-red-600 text-lg font-semibold">Delete User</AlertDialogTitle>
@@ -1096,7 +1101,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
                     This action cannot be undone. All user data and permissions will be permanently removed.
                   </p>
                 </div>
-                
+
                 <div className="space-y-3">
                   <label className="block text-sm font-medium text-gray-700">
                     Type the user's name to confirm deletion:
@@ -1147,7 +1152,6 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
 
   const activeCompanies = (orgCompanies || []).filter((c: any) => c.status === 'ACTIVE');
 
-
   const handleAddUser = () => {
     if (!canManageUsers) {
       toast.error('You do not have permission to manage users.');
@@ -1162,7 +1166,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     setExceptCompanies([]);
     setUserPermissions({
       canManageUsers: false,
-      canManageQuickBooks: false
+      canManageQuickBooks: false,
     });
     setShowInviteModal(true);
   };
@@ -1181,7 +1185,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     setExceptCompanies(user.exceptCompanies || []);
     setUserPermissions({
       canManageUsers: user.canManageUsers || false,
-      canManageQuickBooks: user.canManageQuickBooks || false
+      canManageQuickBooks: user.canManageQuickBooks || false,
     });
     setShowInviteModal(true);
   };
@@ -1225,7 +1229,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
       toast.error('No user selected for update.');
       return;
     }
-    
+
     const formData: any = {
       userId: selectedUser.userId,
       firstName: inviteFirstName,
@@ -1258,7 +1262,7 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
     setExceptCompanies([]);
     setUserPermissions({
       canManageUsers: false,
-      canManageQuickBooks: false
+      canManageQuickBooks: false,
     });
     setSelectedUser(null);
     setIsEditMode(false);
@@ -1270,13 +1274,13 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
       return;
     }
     if (!userToDelete) return;
-    
+
     // Validate that the user typed the correct name
     if (deleteConfirmationName !== userToDelete.name) {
       toast.error('Please type the exact user name to confirm deletion.');
       return;
     }
-    
+
     setDeleteUserLoading(true);
     try {
       await deleteUserMutation.mutateAsync({
@@ -1293,7 +1297,6 @@ const Settings = ({ onBackClick }: { onBackClick: () => void }) => {
       setDeleteUserLoading(false);
     }
   };
-
 
   const handleBackClick = () => {
     console.log('handleBackClick called');

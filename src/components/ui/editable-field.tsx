@@ -1,7 +1,7 @@
-import * as React from "react";
-import { Edit2, Check, X } from "lucide-react";
-import { Button } from "./button";
-import { cn } from "@/lib/utils";
+import * as React from 'react';
+import { Edit2, Check, X } from 'lucide-react';
+import { Button } from './button';
+import { cn } from '@/lib/utils';
 
 interface EditableFieldProps {
   label: string;
@@ -22,7 +22,7 @@ export function EditableField({
   required = false,
   placeholder,
   className,
-  disabled = false
+  disabled = false,
 }: EditableFieldProps) {
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState(value);
@@ -67,69 +67,61 @@ export function EditableField({
   };
 
   return (
-    <div className={cn("flex items-center justify-between py-4 border-b border-gray-100 last:border-b-0", className)}>
+    <div className={cn('flex items-center justify-between py-4 border-b border-gray-100 last:border-b-0', className)}>
       <div className="w-48 flex-shrink-0">
         <label className="text-sm font-medium text-gray-900">
           {label}
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
       </div>
-      
-      <div className="flex-1 flex items-center gap-3 max-w-md">
-        <div className="flex-1 px-3 py-2 text-sm text-gray-900 bg-gray-50 rounded-md border border-gray-200">
-          {isEditing ? (
-            <input
-              value={editValue}
-              onChange={(e) => setEditValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={placeholder}
-              className="w-full bg-transparent outline-none text-gray-900"
-              autoFocus
-            />
-          ) : (
-            <span className="text-gray-900">
-              {value || placeholder}
-            </span>
-          )}
-        </div>
-        
-        <div className="flex items-center gap-1">
-          {isEditing ? (
-            <>
-              <Button
-                size="sm"
-                onClick={handleSave}
-                disabled={isLoading || !editValue.trim()}
-                className="h-8 w-8 p-0 bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                {isLoading ? (
-                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
-                ) : (
-                  <Check className="h-3 w-3" />
-                )}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleCancel}
-                disabled={isLoading}
-                className="h-8 w-8 p-0"
-              >
-                <X className="h-3 w-3" />
-              </Button>
-            </>
-          ) : (
-            !disabled && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={handleEdit}
-                className="h-8 w-8 p-0 text-gray-400 hover:text-gray-600"
-              >
-                <Edit2 className="h-3 w-3" />
-              </Button>
-            )
-          )}
+
+      <div className="flex-1 max-w-md">
+        <div className="relative">
+          <div className="flex-1 px-3 py-2 text-sm text-gray-900 bg-gray-50 rounded-md border border-gray-200">
+            {isEditing ? (
+              <input
+                value={editValue}
+                onChange={(e) => setEditValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={placeholder}
+                className="w-full bg-transparent outline-none text-gray-900 pr-8"
+                autoFocus
+              />
+            ) : (
+              <span className="text-gray-900 pr-8">{value || placeholder}</span>
+            )}
+          </div>
+
+          <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+            {isEditing ? (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleSave}
+                  disabled={isLoading || !editValue.trim()}
+                  className="p-1 text-blue-600 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                  ) : (
+                    <Check className="h-3 w-3" />
+                  )}
+                </button>
+                <button
+                  onClick={handleCancel}
+                  disabled={isLoading}
+                  className="p-1 text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ) : (
+              !disabled && (
+                <button onClick={handleEdit} className="p-1 text-gray-400 hover:text-gray-600">
+                  <Edit2 className="h-3 w-3" />
+                </button>
+              )
+            )}
+          </div>
         </div>
       </div>
     </div>

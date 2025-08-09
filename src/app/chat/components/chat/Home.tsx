@@ -231,13 +231,12 @@ const Home: FC = () => {
           collpaseSidebar={handleSidebarCollapse}
         >
           <div className="flex items-center gap-3">
-            <ChatSearchDropdown />
             <NewChatButton />
+            <ChatSearchDropdown />
           </div>
         </Navbar>
         <div className="flex flex-1 w-full flex-row overflow-hidden" style={{ minWidth: 0 }}>
           {' '}
-          {/* Added minWidth: 0 */}
           {activeChatId ? (
             !showChat && pendingChat && pendingChat.id === activeChatId ? (
               <NoChatBranding />

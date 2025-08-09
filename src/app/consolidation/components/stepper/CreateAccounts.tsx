@@ -39,6 +39,7 @@ import {
 import { SortableContext, arrayMove, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { createPortal } from 'react-dom';
+import GlobalLoading from '@/components/ui/common/GlobalLoading';
 
 // Types for SortableTree
 interface TreeItem {
@@ -1593,8 +1594,8 @@ export const CreateAccounts = forwardRef<CreateAccountsRef, CreateAccountsProps>
         <div className="flex-1 min-h-0 px-10 pt-5 bg-white overflow-hidden">
           <div className="h-full overflow-x-auto">
             {isLoading ? (
-              <div className="flex flex-1 items-center justify-center min-h-[400px]">
-                <Loader2 className="animate-spin w-10 h-10 text-[#1E925A]" />
+              <div className="flex items-center justify-center h-full">
+                <GlobalLoading message="Loading accounts..." size="small" />
               </div>
             ) : (
               <div className="flex gap-4 w-max h-full pb-6">

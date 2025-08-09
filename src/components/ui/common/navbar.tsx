@@ -91,40 +91,41 @@ const Navbar: FC<NavbarProps> = ({
 
   return (
     <nav
-      className={`bg-white border-b border-gray-200 px-12 py-3 flex items-center justify-between sticky top-0 z-30 h-[4.06rem] flex-shrink-0 ${className}`}
+      className={`bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between sticky top-0 z-30 h-16 flex-shrink-0 ${className}`}
     >
-      {/* Left Section - Logo and Company */}
-      <div className="flex items-center gap-4 flex-1 min-w-0">
-        {/* TODO: Add company selection */}
-        <div className="flex items-center gap-4">
-          {!hideSidebarToggle && collpaseSidebar && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-sec hover:text-primary focus-visible:ring-0 focus-visible:border-0"
-              onClick={collpaseSidebar}
-            >
-              {isCollapsed ? (
-                <PanelLeftOpen className="w-5 h-5 text-sec" />
-              ) : (
-                <PanelLeftClose className="w-5 h-5 text-sec" />
-              )}
-            </Button>
-          )}
-          <h1 className="text-xl text-primary font-medium">{title}</h1>
-        </div>
+      {/* Left Section - Page title and Sidebar toggle */}
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        {!hideSidebarToggle && collpaseSidebar && (
+          <Button
+            aria-label="Toggle sidebar"
+            variant="ghost"
+            size="icon"
+            className="text-sec hover:text-primary focus-visible:ring-0 focus-visible:border-0"
+            onClick={collpaseSidebar}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="w-5 h-5 text-sec" />
+            ) : (
+              <PanelLeftClose className="w-5 h-5 text-sec" />
+            )}
+          </Button>
+        )}
+        <h1 className="truncate text-lg sm:text-xl text-primary font-medium">{title}</h1>
       </div>
 
-      {/* Center Section - Search */}
-      <div className="hidden lg:flex items-center flex-1 max-w-md mx-8"></div>
+      {/* Center Section - Page-level actions */}
+      <div className="flex-1 px-2 sm:px-4 max-w-full">
+        {children ? (
+          <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar justify-center lg:justify-center">
+            {children}
+          </div>
+        ) : null}
+      </div>
 
-      {/* Right Section - Actions and User */}
-      <div className="flex items-center gap-4">
-        <div>{children}</div>
-        
-        {/* Book Demo Button */}
-        <BookDemoButton />
-        
+      {/* Right Section - Global actions */}
+      <div className="flex items-center gap-3 sm:gap-4">
+        {/* Book Demo Button (secondary CTA, hidden on small screens) */}
+        <BookDemoButton size="sm" className="hidden md:inline-flex" />
         {/* User Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -134,22 +135,24 @@ const Navbar: FC<NavbarProps> = ({
             >
               <div className="flex items-center gap-3">
                 {/* Circular Avatar with First Character */}
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-blue-500 text-white text-sm font-semibold">
+                {/* <Avatar className="h-8 w-8">
+                  <AvatarFallback className="bg-primaryBlue text-white text-sm font-semibold">
                     {user?.firstName?.[0]?.toUpperCase() || user?.lastName?.[0]?.toUpperCase() || 'U'}
                   </AvatarFallback>
-                </Avatar>
-                
+                </Avatar> */}
+
                 {/* User Info */}
                 <div className="flex flex-col items-start text-left">
                   <p className="text-sm font-medium text-gray-900 leading-tight">
                     {user?.firstName} {user?.lastName}
                   </p>
                   <p className="text-xs text-gray-500 leading-tight">
-                    {selectedOrganization?.name ? selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1) : 'No Organization'}
+                    {selectedOrganization?.name
+                      ? selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1)
+                      : 'No Organization'}
                   </p>
                 </div>
-                
+
                 {/* Dropdown Arrow */}
                 <ChevronDown className="h-4 w-4 text-gray-400" />
               </div>
@@ -172,15 +175,58 @@ const Navbar: FC<NavbarProps> = ({
                     <Mail className="h-3 w-3" />
                     <span>{user?.email}</span>
                   </div>
-                  {selectedOrganization && (
+                  {/* {selectedOrganization && (
                     <div className="flex items-center gap-1 text-sm text-gray-500 mt-1">
                       <Building2 className="h-3 w-3" />
-                      <span>{selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1)}</span>
+                      <span>
+                        {selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1)}
+                      </span>
                     </div>
-                  )}
+                  )} */}
                 </div>
               </div>
             </div>
+
+            {/* Organization and Role Section */}
+            {selectedOrganization && (
+              <div className="p-4 border-b border-gray-100 space-y-4">
+                {/* Organization */}
+                <div className="flex items-center gap-3">
+                  <Building2 className="h-5 w-5 text-gray-400 flex-shrink-0" />
+                  <div className="flex flex-col">
+                    <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">ORGANIZATION</div>
+                    <div
+                      onClick={handleOrganizationClick}
+                      className={`cursor-pointer ${
+                        user?.organizations && user.organizations.length > 1
+                          ? 'hover:bg-gray-50 rounded-md p-1 -m-1'
+                          : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-1">
+                        <p className="text-sm font-medium text-gray-900">
+                          {selectedOrganization.name.charAt(0).toUpperCase() + selectedOrganization.name.slice(1)}
+                        </p>
+                        {user?.organizations && user.organizations.length > 1 && (
+                          <ChevronDown className="h-3 w-3 text-gray-400" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Role Section */}
+                {selectedOrganization.role && (
+                  <div className="flex items-center gap-3">
+                    <User className="h-5 w-5 text-gray-400 flex-shrink-0" />
+                    <div className="flex flex-col">
+                      <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">ROLE</div>
+                      <p className="text-sm font-medium text-gray-900">{selectedOrganization.role.name}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Menu Items */}
             <div className="p-2">
@@ -201,7 +247,7 @@ const Navbar: FC<NavbarProps> = ({
                 <HelpCircle className="h-4 w-4 text-gray-500" />
                 <span>Help Center</span>
               </DropdownMenuItem>
-              
+
               <DropdownMenuItem
                 className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-red-600 hover:bg-red-50 focus:bg-red-50"
                 onClick={handleLogout}

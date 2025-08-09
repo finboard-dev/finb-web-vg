@@ -53,13 +53,15 @@ export const LoginPage = ({ handleIntuitLogin, isLoading }: LoginPageProps) => {
   const handleDevLogin = async (email: string, password: string) => {
     setIsDevLoading(true);
     try {
-      const encodedPassword = encodeURIComponent(password);
-      const response = await fetch(`http://localhost:8001/api/v2/auth/dev-login?email=${email}&superPassword=${encodedPassword}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_DEV}/auth/dev-login?email=${email}&superPassword=${password}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
 
       if (response.ok) {
         const result = await response.json();
@@ -170,7 +172,7 @@ export const LoginPage = ({ handleIntuitLogin, isLoading }: LoginPageProps) => {
           {isLocalhost && (
             <>
               <DevLoginForm onLogin={handleDevLogin} isLoading={isDevLoading} />
-              
+
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
                   <Separator className="w-full" />
@@ -181,7 +183,7 @@ export const LoginPage = ({ handleIntuitLogin, isLoading }: LoginPageProps) => {
               </div>
             </>
           )}
-          
+
           <div className="flex justify-center">
             <button
               onClick={handleIntuitLogin}
@@ -211,11 +213,21 @@ export const LoginPage = ({ handleIntuitLogin, isLoading }: LoginPageProps) => {
         <div className="mt-8 text-center text-sm text-gray-500">
           <p>
             By signing in, you agree to our{' '}
-            <Link href="https://finboard.ai/terms" className="text-[#3182ce] hover:underline" target="_blank" rel="noopener noreferrer">
+            <Link
+              href="https://finboard.ai/terms"
+              className="text-[#3182ce] hover:underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Terms of Service
             </Link>{' '}
             and{' '}
-            <Link href="http://finboard.ai/privacy" className="text-[#3182ce] hover:underline" target="_blank" rel="noopener noreferrer">
+            <Link
+              href="http://finboard.ai/privacy"
+              className="text-[#3182ce] hover:underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Privacy Policy
             </Link>
           </p>
