@@ -16,7 +16,7 @@ export const getOrganizationConnections = async () => {
   }
 
   try {
-    const response = await fetcher.get(`${process.env.NEXT_PUBLIC_API_DEV}/organization/${organizationId}/connections`);
+    const response = await fetcher.get(`${process.env.NEXT_PUBLIC_API_DEV}/organization/connections`);
     console.log("getOrganizationConnections - API response:", response);
     return response.data || response;
   } catch (error) {
