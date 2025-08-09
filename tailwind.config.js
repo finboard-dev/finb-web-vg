@@ -75,6 +75,7 @@ module.exports = {
           text: '#B7B7BA'
         },
         primary: '#2B2C36',
+        primaryBlue: '#0071D3',
         whitePrimary: '#F1F1F1',
         sec: '#767A8B',
         'message-bg': '#F8F8F8',

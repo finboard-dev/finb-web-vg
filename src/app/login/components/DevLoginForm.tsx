@@ -23,12 +23,8 @@ export const DevLoginForm: React.FC<DevLoginFormProps> = ({ onLogin, isLoading }
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-center text-xl font-semibold">
-          Development Login
-        </CardTitle>
-        <p className="text-center text-sm text-muted-foreground">
-          For localhost development only
-        </p>
+        <CardTitle className="text-center text-xl font-semibold">Development Login</CardTitle>
+        <p className="text-center text-sm text-muted-foreground">For localhost development only</p>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -50,7 +46,7 @@ export const DevLoginForm: React.FC<DevLoginFormProps> = ({ onLogin, isLoading }
               />
             </div>
           </div>
-          
+
           <div className="space-y-2">
             <label htmlFor="password" className="text-sm font-medium text-gray-700">
               Password
@@ -70,11 +66,7 @@ export const DevLoginForm: React.FC<DevLoginFormProps> = ({ onLogin, isLoading }
             </div>
           </div>
 
-          <Button
-            type="submit"
-            className="w-full text-white"
-            disabled={isLoading}
-          >
+          <Button type="submit" className="w-full text-white" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />

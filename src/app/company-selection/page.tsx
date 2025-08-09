@@ -295,7 +295,7 @@ const CompanySelectionPage = () => {
     try {
       const redirectUrl = await initAddQuickBookAccount();
       if (redirectUrl) {
-        window.open(redirectUrl, '_self');
+        window.open(redirectUrl, '_blank');
       } else {
         console.error('No redirect URL provided');
         setIsAddingQuickBooks(false);
@@ -430,10 +430,7 @@ const CompanySelectionPage = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <AddCompanyDialog 
-              onAddQuickBooks={handleAddQuickBooks}
-              isAddingQuickBooks={isAddingQuickBooks}
-            />
+            <AddCompanyDialog onAddQuickBooks={handleAddQuickBooks} isAddingQuickBooks={isAddingQuickBooks} />
             <div className="rounded-lg border border-gray-200 px-3 py-2 text-sm">
               <span className="flex items-center gap-2">
                 <User2 className="h-4 w-4 text-gray-500" />
@@ -444,11 +441,9 @@ const CompanySelectionPage = () => {
         </div>
 
         {error && (
-          <div className="mb-6 rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-200">
-            {error}
-          </div>
+          <div className="mb-6 rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-200">{error}</div>
         )}
-        
+
         {companiesError && (
           <div className="mb-6 rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-200">
             Failed to load companies: {companiesError.message}
@@ -506,7 +501,7 @@ const CompanySelectionPage = () => {
                   </div>
                 </ScrollArea>
               </div>
-              
+
               {/* Action buttons - only show when company is selected - Fixed at bottom */}
               {selectedCompanyId && (
                 <div className="border-t border-gray-200 pt-4 mt-4 flex-shrink-0">

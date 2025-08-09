@@ -2,7 +2,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import FinBoardLoadingImg from '@/../public/FinBoardloading.svg';
 import Image from 'next/image';
 
-const LoadingAnimation = ({ message }: { message: string }) => {
+interface LoadingAnimationProps {
+  message?: string;
+  size?: 'default' | 'small';
+}
+
+const LoadingAnimation = ({ message, size = 'default' }: LoadingAnimationProps) => {
+  const isSmall = size === 'small';
+
   return (
     <>
       {/*
@@ -29,9 +36,13 @@ const LoadingAnimation = ({ message }: { message: string }) => {
         `}
       </style>
 
-      <Card className="flex min-h-screen items-center justify-center border-none bg-transparent shadow-none">
-        <CardContent className="flex flex-col items-center justify-center space-y-4 p-0">
-          <div className="relative flex h-20 w-20 items-center justify-center">
+      <Card
+        className={`flex ${
+          isSmall ? 'min-h-32' : 'min-h-screen'
+        } items-center justify-center border-none bg-transparent shadow-none`}
+      >
+        <CardContent className={`flex flex-col items-center justify-center ${isSmall ? 'space-y-2' : 'space-y-4'} p-0`}>
+          <div className={`relative flex ${isSmall ? 'h-12 w-12' : 'h-20 w-20'} items-center justify-center`}>
             {/* Animated Wave 1: Using a thinner 1px border for a subtle look. */}
             <div className="animate-wave-custom absolute inline-flex h-full w-full rounded-full border border-gray-300"></div>
 
@@ -42,9 +53,9 @@ const LoadingAnimation = ({ message }: { message: string }) => {
             ></div>
 
             {/* SVG Logo */}
-            <Image src={FinBoardLoadingImg} alt="FinBoard Loading" />
+            <Image src={FinBoardLoadingImg} alt="FinBoard Loading" className={isSmall ? 'h-8 w-8' : 'h-16 w-16'} />
           </div>
-          <p className="text-sm text-gray-500"></p>
+          {message && <p className={`${isSmall ? 'text-xs' : 'text-sm'} text-gray-500`}></p>}
         </CardContent>
       </Card>
     </>
