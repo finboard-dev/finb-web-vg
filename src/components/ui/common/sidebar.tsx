@@ -12,6 +12,7 @@ import {
   selectHasChatFeature,
   selectHasComponentsFeature,
 } from '@/lib/store/slices/userSlice';
+import { selectHasManageUsersPermission } from '@/lib/store/slices/userSlice';
 import { FeatureIds, FeatureRoutes } from '@/constants/features';
 import UserIconLogo from '@/../public/images/icons/sidebarIcons/user.svg';
 import DashboardIconLogo from '@/../public/images/icons/sidebarIcons/dashboard.svg';
@@ -125,6 +126,8 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
   const hasDashboardFeature = useSelector(selectHasDashboardFeature);
   const hasChatFeature = useSelector(selectHasChatFeature);
   const hasComponentsFeature = useSelector(selectHasComponentsFeature);
+  const isSuperAdmin = useSelector((state: any) => state.user.user?.role?.key === 'SUPER_ADMIN');
+  const canManageUsers = useSelector(selectHasManageUsersPermission);
 
   // Get current consolidation label dynamically - ALWAYS call this hook
   const consolidationLabel = useConsolidationLabel();
@@ -268,20 +271,22 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
         </nav>
       </div>
       <div className={`space-y-2 pb-2 ${isCollapsed ? 'px-2' : 'px-4'}`}>
-        {/* Mapped Footer Items */}
-        {footerItems.map((item) => (
-          <NavButton
-            item={item}
-            className="text-primary"
-            key={item.id}
-            variant="link"
-            isCollapsed={isCollapsed}
-            onClick={() => router.push('/settings?section=organization')}
-            isActive={pathname.includes('/settings')}
-          >
-            {item.label}
-          </NavButton>
-        ))}
+        {/* Settings footer item visible only for super admin or users with manage-users permission */}
+        {(isSuperAdmin || canManageUsers) && (
+          footerItems.map((item) => (
+            <NavButton
+              item={item}
+              className="text-primary"
+              key={item.id}
+              variant="link"
+              isCollapsed={isCollapsed}
+              onClick={() => router.push('/settings?section=organization')}
+              isActive={pathname.includes('/settings')}
+            >
+              {item.label}
+            </NavButton>
+          ))
+        )}
       </div>
     </aside>
   );

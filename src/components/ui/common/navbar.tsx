@@ -64,6 +64,8 @@ const Navbar: FC<NavbarProps> = ({
   const selectedCompany = useAppSelector(selectSelectedCompany);
   const selectedOrganization = useAppSelector(selectSelectedOrganization);
   const user = useAppSelector((state) => state.user.user);
+  const isSuperAdmin = useAppSelector((state) => state.user.user?.role?.key === 'SUPER_ADMIN');
+  const canManageUsers = useAppSelector((state) => state.user.selectedOrganization?.role?.canManageUsers || false);
   const companyModalId = 'company-selection';
 
   const handleLogout = async () => {
@@ -182,13 +184,15 @@ const Navbar: FC<NavbarProps> = ({
 
             {/* Menu Items */}
             <div className="p-2">
-              <DropdownMenuItem
-                onClick={() => router.push('/settings?section=organization')}
-                className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus-visible:ring-0 focus-visible:border-0 rounded-md"
-              >
-                <Settings className="h-4 w-4 text-gray-500" />
-                <span>Settings</span>
-              </DropdownMenuItem>
+              {(isSuperAdmin || canManageUsers) && (
+                <DropdownMenuItem
+                  onClick={() => router.push('/settings?section=organization')}
+                  className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus-visible:ring-0 focus-visible:border-0 rounded-md"
+                >
+                  <Settings className="h-4 w-4 text-gray-500" />
+                  <span>Settings</span>
+                </DropdownMenuItem>
+              )}
 
               <DropdownMenuItem
                 onClick={() => window.open('https://help.finboard.ai/en', '_blank')}

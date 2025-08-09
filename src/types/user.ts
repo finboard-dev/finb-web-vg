@@ -24,5 +24,4 @@ export interface User {
   companies: Company[];
   organization: Organization;
   roles: string[];
-  permissions: string[];
 }

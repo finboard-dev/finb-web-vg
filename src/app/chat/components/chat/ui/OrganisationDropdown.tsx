@@ -115,8 +115,10 @@ export const OrganizationDropdown: React.FC<OrganizationDropdownProps> = ({
         companies: [], // Will be populated when companies are loaded
         role: {
           id: userOrg.role.id,
+          key: userOrg.role.key,
           name: userOrg.role.name,
-          permissions: [], // You might need to fetch permissions separately
+          canManageUsers: userOrg.role.canManageUsers,
+          canManageQuickBooks: userOrg.role.canManageQuickBooks,
         },
       };
 
@@ -131,7 +133,8 @@ export const OrganizationDropdown: React.FC<OrganizationDropdownProps> = ({
             id: userOrg.role.id,
             key: userOrg.role.key,
             name: userOrg.role.name,
-            permissions: [], // You might need to fetch permissions separately
+            canManageUsers: userOrg.role.canManageUsers,
+            canManageQuickBooks: userOrg.role.canManageQuickBooks,
           },
           selectedOrganization: organizationToSelect,
         };

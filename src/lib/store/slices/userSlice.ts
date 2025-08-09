@@ -3,7 +3,6 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 interface CompanyRole {
   id: string;
   name: string;
-  permissions: string[];
 }
 
 interface Company {
@@ -33,8 +32,10 @@ interface Company {
 
 interface OrganizationRole {
   id: string;
+  key?: string;
   name: string;
-  permissions: string[];
+  canManageUsers?: boolean;
+  canManageQuickBooks?: boolean;
 }
 
 interface Organization {
@@ -53,7 +54,8 @@ interface Role {
   id: string;
   key: string;
   name: string;
-  permissions: string[];
+  canManageUsers?: boolean;
+  canManageQuickBooks?: boolean;
 }
 
 interface UserOrganization {
@@ -70,6 +72,8 @@ interface UserOrganization {
     id: string;
     key: string;
     name: string;
+    canManageUsers?: boolean;
+    canManageQuickBooks?: boolean;
   };
 }
 
@@ -191,8 +195,10 @@ const userSlice = createSlice({
           companies: [],
           role: {
             id: firstOrg.role.id,
+            key: (firstOrg as any).role?.key,
             name: firstOrg.role.name,
-            permissions: [],
+            canManageUsers: (firstOrg as any).role?.canManageUsers,
+            canManageQuickBooks: (firstOrg as any).role?.canManageQuickBooks,
           },
         };
       } else {
@@ -414,7 +420,7 @@ const userSlice = createSlice({
       enabledFeatures?: string[];
       billingEmail?: string;
       contactEmail?: string;
-      role: { id: string; key: string; name: string; };
+      role: { id: string; key: string; name: string; canManageUsers?: boolean; canManageQuickBooks?: boolean; };
     }>) => {
       if (!action.payload || !action.payload.id) {
         console.error("Invalid organization data update payload");
@@ -436,7 +442,9 @@ const userSlice = createSlice({
           role: {
             id: action.payload.role.id,
             name: action.payload.role.name,
-            permissions: [],
+            key: action.payload.role.key,
+            canManageUsers: action.payload.role.canManageUsers,
+            canManageQuickBooks: action.payload.role.canManageQuickBooks,
           },
         };
         console.log("Updated selectedOrganization:", state.selectedOrganization);
@@ -539,14 +547,11 @@ export const selectSelectedOrganization = (state: { user: UserState }) =>
 export const selectSelectedCompany = (state: { user: UserState }) =>
     state.user?.selectedCompany;
 
-export const selectOrganizationPermissions = (state: { user: UserState }) =>
-    state.user?.selectedOrganization?.role?.permissions || [];
+export const selectHasManageUsersPermission = (state: { user: UserState }) =>
+  state.user?.selectedOrganization?.role?.canManageUsers || false;
 
-export const selectCompanyPermissions = (state: { user: UserState }) =>
-  [];
-
-export const selectUserPermissions = (state: { user: UserState }) =>
-    state.user?.user?.role?.permissions || [];
+export const selectHasManageQuickBooksPermission = (state: { user: UserState }) =>
+  state.user?.selectedOrganization?.role?.canManageQuickBooks || false;
 
 export const selectCompanies = (state: { user: UserState }) =>
   state.user?.companies || [];
