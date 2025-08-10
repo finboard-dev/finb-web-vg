@@ -4,6 +4,7 @@ export enum FeatureIds {
   DASHBOARD = 'DASHBOARD',
   COMPONENTS = 'COMPONENTS',
   FINB_AGENT = 'FINB_AGENT',
+  RECONCILIATION = 'RECONCILIATION',
 }
 
 export const FeatureDisplayNames: Record<FeatureIds, string> = {
@@ -12,6 +13,7 @@ export const FeatureDisplayNames: Record<FeatureIds, string> = {
   [FeatureIds.DASHBOARD]: 'Dashboard',
   [FeatureIds.COMPONENTS]: 'Components',
   [FeatureIds.FINB_AGENT]: 'Fin Chat',
+  [FeatureIds.RECONCILIATION]: 'Reconciliation',
 };
 
 export const FeatureDescriptions: Record<FeatureIds, string> = {
@@ -20,6 +22,7 @@ export const FeatureDescriptions: Record<FeatureIds, string> = {
   [FeatureIds.DASHBOARD]: 'View and manage your financial dashboards',
   [FeatureIds.COMPONENTS]: 'Browse and manage reusable UI components',
   [FeatureIds.FINB_AGENT]: 'AI-powered financial assistant and chat interface',
+  [FeatureIds.RECONCILIATION]: 'Bank and account reconciliation tools',
 };
 
 
@@ -29,6 +32,7 @@ export const FeatureRoutes: Record<FeatureIds, string> = {
   [FeatureIds.DASHBOARD]: '/dashboard',
   [FeatureIds.COMPONENTS]: '/components',
   [FeatureIds.FINB_AGENT]: '/chat',
+  [FeatureIds.RECONCILIATION]: '/reconciliation',
 };
 
 // Feature route mapping for middleware and protection
@@ -38,4 +42,5 @@ export const FeatureRouteMapping: Record<FeatureIds, string[]> = {
   [FeatureIds.DASHBOARD]: ['/dashboard'],
   [FeatureIds.COMPONENTS]: ['/components'],
   [FeatureIds.FINB_AGENT]: ['/chat'],
+  [FeatureIds.RECONCILIATION]: ['/reconciliation'],
 }; 

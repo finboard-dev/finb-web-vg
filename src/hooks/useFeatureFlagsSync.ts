@@ -6,6 +6,8 @@ import {
   selectHasDashboardFeature,
   selectHasChatFeature,
   selectHasComponentsFeature,
+  selectHasReconciliationFeature,
+  selectHasAllFeatures,
 } from '@/lib/store/slices/userSlice'
 import { FeatureIds } from '@/constants/features'
 
@@ -16,16 +18,19 @@ export function useFeatureFlagsSync() {
   const hasDashboardFeature = useSelector(selectHasDashboardFeature)
   const hasChatFeature = useSelector(selectHasChatFeature)
   const hasComponentsFeature = useSelector(selectHasComponentsFeature)
+  const hasReconciliationFeature = useSelector(selectHasReconciliationFeature)
+  const hasAllFeatures = useSelector(selectHasAllFeatures)
 
   useEffect(() => {
     // Build enabled features array
     const enabledFeatures: string[] = []
     
-    if (hasConsolidationFeature) enabledFeatures.push(FeatureIds.CONSOLIDATION)
-    if (hasReportingFeature) enabledFeatures.push(FeatureIds.REPORTING)
-    if (hasDashboardFeature) enabledFeatures.push(FeatureIds.DASHBOARD)
-    if (hasChatFeature) enabledFeatures.push(FeatureIds.FINB_AGENT)
-    if (hasComponentsFeature) enabledFeatures.push(FeatureIds.COMPONENTS)
+    if (hasConsolidationFeature || hasAllFeatures) enabledFeatures.push(FeatureIds.CONSOLIDATION)
+    if (hasReportingFeature || hasAllFeatures) enabledFeatures.push(FeatureIds.REPORTING)
+    if (hasDashboardFeature || hasAllFeatures) enabledFeatures.push(FeatureIds.DASHBOARD)
+    if (hasChatFeature || hasAllFeatures) enabledFeatures.push(FeatureIds.FINB_AGENT)
+    if (hasComponentsFeature || hasAllFeatures) enabledFeatures.push(FeatureIds.COMPONENTS)
+    if (hasReconciliationFeature || hasAllFeatures) enabledFeatures.push(FeatureIds.RECONCILIATION)
 
     // Set feature flags in cookie for middleware access
     const featureFlagsData = {
@@ -43,6 +48,8 @@ export function useFeatureFlagsSync() {
     hasReportingFeature,
     hasDashboardFeature,
     hasChatFeature,
-    hasComponentsFeature
+    hasComponentsFeature,
+    hasReconciliationFeature,
+    hasAllFeatures
   ])
 } 

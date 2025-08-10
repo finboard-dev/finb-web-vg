@@ -7,7 +7,7 @@ import { RootState } from '../store/store';
 import { isPublicRoute, AUTH_CONFIG } from '../auth/authConfig';
 
 // Routes that require a selected company
-const ROUTES_REQUIRING_COMPANY = ['/', '/reports', '/consolidation', '/chat', '/dashboard', '/components'];
+const ROUTES_REQUIRING_COMPANY = ['/', '/reports', '/consolidation', '/chat', '/dashboard', '/components', '/reconciliation'];
 
 // Routes that require a selected organization
 const ROUTES_REQUIRING_ORGANIZATION = [
@@ -18,6 +18,7 @@ const ROUTES_REQUIRING_ORGANIZATION = [
   '/dashboard',
   '/components',
   '/company-selection',
+  '/reconciliation',
 ];
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {

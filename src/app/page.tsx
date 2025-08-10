@@ -15,6 +15,7 @@ import {
   selectHasDashboardFeature,
   selectHasChatFeature,
   selectHasComponentsFeature,
+  selectHasAllFeatures,
 } from '@/lib/store/slices/userSlice';
 import QuickbooksIcon from '@/../public/home/quickbooks.svg';
 import chatIcon from '@/../public/images/icons/sidebarIcons/chat.svg';
@@ -151,6 +152,7 @@ const Page = () => {
   const hasDashboardFeature = useSelector(selectHasDashboardFeature);
   const hasChatFeature = useSelector(selectHasChatFeature);
   const hasComponentsFeature = useSelector(selectHasComponentsFeature);
+  const hasAllFeatures = useSelector(selectHasAllFeatures);
 
   // Check if company is inactive
   const { isCompanyInactive, InactiveCompanyUI } = useInactiveCompany();

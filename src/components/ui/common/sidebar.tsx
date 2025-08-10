@@ -11,6 +11,8 @@ import {
   selectHasDashboardFeature,
   selectHasChatFeature,
   selectHasComponentsFeature,
+  selectHasReconciliationFeature,
+  selectHasAllFeatures,
 } from '@/lib/store/slices/userSlice';
 import { selectHasManageUsersPermission } from '@/lib/store/slices/userSlice';
 import { FeatureIds, FeatureRoutes } from '@/constants/features';
@@ -20,6 +22,7 @@ import ConsolidationIconLogo from '@/../public/images/icons/sidebarIcons/consoli
 import ReportsIconLogo from '@/../public/images/icons/sidebarIcons/reports.svg';
 import FinChatIconLogo from '@/../public/images/icons/sidebarIcons/chat.svg';
 import ComponentsIconLogo from '@/../public/images/icons/sidebarIcons/components.svg';
+import ReconciliationIconLogo from '@/../public/images/icons/sidebarIcons/reconciliation.svg';
 import Image from 'next/image';
 import { useConsolidationLabel } from '@/hooks/useMultiEntity';
 
@@ -126,6 +129,8 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
   const hasDashboardFeature = useSelector(selectHasDashboardFeature);
   const hasChatFeature = useSelector(selectHasChatFeature);
   const hasComponentsFeature = useSelector(selectHasComponentsFeature);
+  const hasReconciliationFeature = useSelector(selectHasReconciliationFeature);
+  const hasAllFeatures = useSelector(selectHasAllFeatures);
   const isSuperAdmin = useSelector((state: any) => state.user.user?.role?.key === 'SUPER_ADMIN');
   const canManageUsers = useSelector(selectHasManageUsersPermission);
 
@@ -151,6 +156,9 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
     }
     if (href === '/consolidation') {
       return pathname.startsWith('/consolidation');
+    }
+    if (href === '/reconciliation') {
+      return pathname.startsWith('/reconciliation');
     }
     return pathname === href;
   };
@@ -180,6 +188,12 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
       label: 'Components',
       icon: <Image src={ComponentsIconLogo} alt="Components" width={16} height={16} />,
       href: FeatureRoutes[FeatureIds.COMPONENTS],
+    },
+    {
+      id: FeatureIds.RECONCILIATION,
+      label: 'Reconciliation',
+      icon: <Image src={ReconciliationIconLogo} alt="Reconciliation" width={16} height={16} />,
+      href: FeatureRoutes[FeatureIds.RECONCILIATION],
     },
     {
       id: FeatureIds.REPORTING,
@@ -234,6 +248,10 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
           {navigationItems
             .filter((item) => {
               // Filter based on feature flags - show items when feature is enabled
+              if (hasAllFeatures) {
+                return true;
+              }
+              
               if (item.id === FeatureIds.REPORTING && !hasReportingFeature) {
                 return false;
               }
@@ -247,6 +265,9 @@ export function Sidebar({ isCollapsed = false, onClickSettings }: SidebarProps) 
                 return false;
               }
               if (item.id === FeatureIds.COMPONENTS && !hasComponentsFeature) {
+                return false;
+              }
+              if (item.id === FeatureIds.RECONCILIATION && !hasReconciliationFeature) {
                 return false;
               }
               return true;

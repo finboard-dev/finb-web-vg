@@ -529,6 +529,17 @@ export const {
 export const selectedCompanyId = (state: { user: UserState }) =>
     state.user?.selectedCompany?.id;
 
+export const selectHasAllFeatures = (state: {user: UserState}) => {
+  const selectedOrganization = state.user?.selectedOrganization;
+  
+  // Check if the selected organization has ALL features enabled
+  if (selectedOrganization?.enabledFeatures) {
+    return selectedOrganization.enabledFeatures.includes('ALL');
+  }
+  
+  return false;
+};
+
 export const selectUser = (state: { user: UserState }) =>
     state.user?.user;
 
@@ -580,6 +591,9 @@ export const selectHasChatFeature = (state: { user: UserState }) =>
 
 export const selectHasComponentsFeature = (state: { user: UserState }) =>
   state.user?.selectedOrganization?.enabledFeatures?.includes('COMPONENTS') || false;
+
+export const selectHasReconciliationFeature = (state: { user: UserState }) =>
+  state.user?.selectedOrganization?.enabledFeatures?.includes('RECONCILIATION') || false;
 
 export const selectRedirectTo = (state: { user: UserState }) =>
   state.user?.redirectTo;

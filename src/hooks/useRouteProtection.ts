@@ -7,6 +7,8 @@ import {
   selectHasDashboardFeature,
   selectHasChatFeature,
   selectHasComponentsFeature,
+  selectHasReconciliationFeature,
+  selectHasAllFeatures,
 } from '@/lib/store/slices/userSlice'
 import { FeatureIds, FeatureRouteMapping } from '@/constants/features'
 
@@ -20,6 +22,8 @@ export function useRouteProtection() {
   const hasDashboardFeature = useSelector(selectHasDashboardFeature)
   const hasChatFeature = useSelector(selectHasChatFeature)
   const hasComponentsFeature = useSelector(selectHasComponentsFeature)
+  const hasReconciliationFeature = useSelector(selectHasReconciliationFeature)
+  const hasAllFeatures = useSelector(selectHasAllFeatures)
 
   useEffect(() => {
     // Check if current path requires a specific feature
@@ -31,7 +35,9 @@ export function useRouteProtection() {
         hasReportingFeature,
         hasDashboardFeature,
         hasChatFeature,
-        hasComponentsFeature
+        hasComponentsFeature,
+        hasReconciliationFeature,
+        hasAllFeatures
       })
       
       if (!hasAccess) {
@@ -46,6 +52,8 @@ export function useRouteProtection() {
     hasDashboardFeature,
     hasChatFeature,
     hasComponentsFeature,
+    hasReconciliationFeature,
+    hasAllFeatures,
     router
   ])
 }
@@ -67,7 +75,12 @@ function checkFeatureAccess(featureId: FeatureIds, flags: {
   hasDashboardFeature: boolean
   hasChatFeature: boolean
   hasComponentsFeature: boolean
+  hasReconciliationFeature: boolean
+  hasAllFeatures: boolean
 }): boolean {
+  if (flags.hasAllFeatures) {
+    return true
+  }
   switch (featureId) {
     case FeatureIds.CONSOLIDATION:
       return flags.hasConsolidationFeature
@@ -79,6 +92,8 @@ function checkFeatureAccess(featureId: FeatureIds, flags: {
       return flags.hasComponentsFeature
     case FeatureIds.FINB_AGENT:
       return flags.hasChatFeature
+    case FeatureIds.RECONCILIATION:
+      return flags.hasReconciliationFeature
     default:
       return false
   }
